@@ -1,0 +1,55 @@
+# winter-security sample configuration (module configFile).
+# Every key is optional except the issuer fields; unknown keys fail startup.
+security:
+    realm: api                       # WWW-Authenticate realm
+    relaxedProfiles: [ dev, test ]   # profiles allowing http:// JWKS on localhost
+
+    web:
+        defaultAccess: authenticated # authenticated | permitAll | denyAll (no rule, no attribute)
+        interceptorPattern: '.*'     # paths the security interceptor sees (outside: not enforced)
+        rules:                       # first match wins; a rule and a route attribute must BOTH permit
+            - pattern: '^/actuator/health$'
+              access: permitAll
+            - pattern: '^/admin(/|$)'
+              roles: [ admin ]
+            - pattern: '^/reports(/|$)'
+              methods: [ GET ]
+              scopes: [ reports.read ]
+
+    authentication:
+        order: [ jwt ]
+
+    jwt:
+        maxTokenBytes: 8192
+        leewaySeconds: 30            # clock skew, at most 300
+        issuers:
+            - issuer: 'https://idp.example.com/realms/main'
+              jwksUri: 'https://idp.example.com/realms/main/protocol/openid-connect/certs'
+              # discovery: true          # instead of jwksUri: <issuer>/.well-known/openid-configuration
+              audiences: [ orders-api ]
+              algorithms: [ RS256 ]
+              requiredClaims: [ sub, exp ]
+              principalClaim: sub
+              rolesClaim: realm_access.roles
+              scopesClaim: scope
+              authoritiesClaim: ''
+              tenantClaim: ''
+              jwks:
+                  ttlSeconds: 600
+                  maxStaleSeconds: 3600
+                  refetchMinIntervalSeconds: 30
+                  maxKeys: 32
+                  maxBytes: 524288
+                  timeoutSeconds: 5
+        # sharedSecretIssuers:         # HS256/384/512, secret of at least 32 bytes
+        #     - issuer: 'internal-batch'
+        #       secret: 'at-least-32-random-bytes-here....'   # keep this file out of source control
+        #       audiences: [ orders-api ]
+
+    mcp:
+        filterTools: true            # hide MCP tools the caller may not call
+
+    password:
+        algorithm: argon2id          # argon2id (bcrypt fallback when unavailable) | bcrypt
+        argon2: { memoryCost: 19456, timeCost: 2, threads: 1 }
+        bcrypt: { cost: 11 }

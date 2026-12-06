@@ -10,14 +10,16 @@ external `suvera/winter-boot` dependency, not in this repo.
   `winter-data-redis/`, `winter-data-memcache/`, `winter-opensearch/`,
   `winter-dtce/`, `winter-security/`, `winter-scim/`, `winter-saml/`.
 - Each module: `src/` (PSR-4, see root `composer.json`), `config/<name>-config.yml`,
-  `README.md`, `srcTest/` (PHPUnit tests in `winter-scim` and `winter-saml`,
-  placeholder `keepme` files elsewhere).
+  `README.md`, `srcTest/` (PHPUnit tests in `winter-scim`, `winter-saml` and
+  `winter-security`; plain-PHP tests or placeholder `keepme` files elsewhere).
 - Root `composer.json` is the single autoload surface; there is no per-module
   `composer.json`. `phpunit.xml` at the root has one suite per tested module.
 - `winter-scim` and `winter-saml` are libraries without a `*Module` class:
   they register no beans, apps construct their classes directly.
-- `winter-security` is a stub (`keepme.txt` only); root `composer.json` also
-  references `winter-data-cassandra/mongo/elastic` namespaces with no matching
+- `winter-security` (`SecurityModule`, needs winter-boot 2.4 and
+  `firebase/php-jwt`) has PHPUnit tests, including booted ones
+  (`srcTest/boot-secapp.php`). Root `composer.json` also references
+  `winter-data-cassandra/mongo/elastic` namespaces with no matching
   directories — do not add code under those namespaces.
 
 ## Module pattern
@@ -26,7 +28,9 @@ Follow the existing shape (see `winter-s3/src/S3Module.php`,
 `winter-sqs/src/SqsModule.php`):
 
 - `*Module.php`: `#[Module]` attribute, `implements WinterModule`,
-  `use ModuleTrait;`. `init()` stays empty; wire beans in `begin()` via
+  `use ModuleTrait;`. `init()` stays empty unless the module must add
+  interceptors or argument resolvers (2.4+: they run before the app's, and MCP
+  tools see the resolvers); wire beans in `begin()` via
   `retrieveConfiguration()` + bean-provider registration.
 - Registration in apps: `modules: [{module: <ModuleClass>, enabled: true,
   configFile: <name>-config.yml}]`; document the snippet in the module README.

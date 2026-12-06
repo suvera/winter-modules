@@ -27,6 +27,7 @@ const MODULE_CODES = [
     'winter-dtce' => [dev\winterframework\dtce\error\DtceError::class, 'DTCE'],
     'winter-saml' => [dev\winterframework\saml\error\SamlError::class, 'SAML'],
     'winter-scim' => [dev\winterframework\scim\error\ScimError::class, 'SCIM'],
+    'winter-security' => [dev\winterframework\security\core\exception\SecError::class, 'SEC'],
 ];
 
 if (getenv('WB_UPDATE_ERROR_BASELINE') === '1') {

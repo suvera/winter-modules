@@ -13,11 +13,15 @@
         <testsuite name="saml">
             <directory>winter-saml/srcTest</directory>
         </testsuite>
+        <testsuite name="security">
+            <directory>winter-security/srcTest</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
             <directory>winter-scim/src</directory>
             <directory>winter-saml/src</directory>
+            <directory>winter-security/src</directory>
         </include>
     </source>
 </phpunit>

@@ -27,4 +27,4 @@ winter-modules 2.4 needs winter-boot 2.4 or newer: module exceptions carry winte
 - [SAML 2.0 service provider](winter-saml/)
 - Cassandra 
 - MongoDB
-- Security
+- [Security (JWT, path rules, #[Secured])](winter-security/)

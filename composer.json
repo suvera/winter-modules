@@ -64,12 +64,13 @@
         "ext-swoole": "*",
         "aws/aws-sdk-php": "^3.0",
         "opensearch-project/opensearch-php": "^2.4",
-        "simplesamlphp/saml2": "7.0.0-rc4"
+        "simplesamlphp/saml2": "7.0.0-rc4",
+        "firebase/php-jwt": "^7.2"
     },
     "require-dev": {
         "kwn/php-rdkafka-stubs": "dev-master",
         "phpunit/phpunit": "^12.0",
-        "suvera/winter-boot": "^2.2"
+        "suvera/winter-boot": "^2.4"
     },
     "suggest": {
         "ext-memcached": "Needed to support Memcache",

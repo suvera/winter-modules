@@ -2,8 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Minimal bootstrap + assertions for the module srcTest/ scripts (there is
- * no phpunit in this repo). Run a test file directly, e.g.:
+ * Minimal bootstrap + assertions for the plain-PHP module srcTest/ scripts
+ * (winter-scim, winter-saml and winter-security use PHPUnit instead, see
+ * phpunit.xml). Run a plain test file directly, e.g.:
  *
  *   php winter-data-redis/srcTest/RedisCacheTest.php
  *
