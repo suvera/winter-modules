@@ -23,7 +23,9 @@ use dev\winterframework\security\authz\SecurityAspect;
 use dev\winterframework\security\core\exception\SecError;
 use dev\winterframework\security\crypto\PasswordHasher;
 use dev\winterframework\security\stereotype\PreAuthorize;
+use dev\winterframework\resilience\ratelimit\PrincipalKeySource;
 use dev\winterframework\security\web\PrincipalArgumentResolver;
+use dev\winterframework\security\web\SecurityPrincipalKeySource;
 use dev\winterframework\security\web\SecurityInterceptor;
 use dev\winterframework\stereotype\Module;
 use dev\winterframework\stereotype\RestController;
@@ -64,6 +66,11 @@ class SecurityModule implements WinterModule {
         // Registered here, not in begin(): MCP tools are derived after the
         // application's WebMvcConfigurer, and must see this resolver.
         $registry->addArgumentResolver(new PrincipalArgumentResolver());
+        // KeySource::PRINCIPAL for rate limits; registered in init() so winter-boot finds it at startup.
+        if (interface_exists(PrincipalKeySource::class) && !$ctx->hasBeanByClass(PrincipalKeySource::class)) {
+            $ctxData->getBeanProvider()->registerInternalBean(new SecurityPrincipalKeySource(),
+                PrincipalKeySource::class, false);
+        }
 
         if (!$this->view->throttleEnabled) {
             self::logWarning('Security: login and API-key throttling disabled (security.throttle.enabled=false)');

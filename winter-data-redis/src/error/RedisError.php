@@ -22,6 +22,7 @@ enum RedisError: string implements ErrorCode {
     case CACHE_VALUE_PROVIDER_FAILED = 'WINTER-REDIS-0005';
     case CACHE_VALUE_TYPE_MISMATCH   = 'WINTER-REDIS-0006';
     case INVALID_PORT                = 'WINTER-REDIS-0007';
+    case STORE_UNAVAILABLE           = 'WINTER-REDIS-0008';
 
     public function template(): string {
         return match ($this) {
@@ -33,6 +34,7 @@ enum RedisError: string implements ErrorCode {
             self::CACHE_VALUE_PROVIDER_FAILED => 'The cache value provider failed',
             self::CACHE_VALUE_TYPE_MISMATCH => 'The cached value is not of the expected type',
             self::INVALID_PORT => 'Invalid Redis port',
+            self::STORE_UNAVAILABLE => 'The Redis store could not answer',
         };
     }
 }

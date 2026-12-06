@@ -30,6 +30,15 @@ class OrderController {
         return ['id' => $id, 'user' => $principal->getName()];
     }
 
+    /** One call per logged-in user per minute: the key is the user, from SecurityPrincipalKeySource. */
+    #[GetMapping(path: '/orders/quota')]
+    #[Secured(roles: ['customer'])]
+    #[\dev\winterframework\resilience\stereotype\RateLimited(name: 'per-user', limit: 1, windowSeconds: 60,
+        key: \dev\winterframework\resilience\ratelimit\KeySource::PRINCIPAL, store: 'local')]
+    public function quota(Principal $principal): array {
+        return ['user' => $principal->getName()];
+    }
+
     #[GetMapping(path: '/public/stats')]
     #[PermitAll]
     public function stats(?Principal $principal): array {

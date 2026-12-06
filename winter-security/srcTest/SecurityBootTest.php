@@ -139,6 +139,16 @@ YML);
         $this->assertNull($no['www']);
     }
 
+    public function testRateLimitCountsPerLoggedInUser(): void {
+        $r = self::results([
+            ['GET', '/orders/quota', self::bearer(['customer']), ''],
+            ['GET', '/orders/quota', self::bearer(['customer']), ''],
+            ['GET', '/orders/quota', self::bearer(['customer'], ['sub' => 'bob']), ''],
+        ]);
+        $this->assertSame([200, 429, 200], array_column($r, 'status'), json_encode($r));
+        $this->assertSame('bob', $r[2]['body']['user']);
+    }
+
     public function testClassLevelSecuredOnController(): void {
         [$a, $b, $open] = self::results([
             ['GET', '/staff/a', self::bearer(['customer']), ''],

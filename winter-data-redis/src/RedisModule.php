@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace dev\winterframework\data\redis;
 
+use dev\winterframework\data\redis\resilience\RedisRateLimitStore;
+use dev\winterframework\resilience\ratelimit\RateLimitStore;
 use dev\winterframework\core\app\WinterModule;
 use dev\winterframework\core\context\ApplicationContext;
 use dev\winterframework\core\context\ApplicationContextData;
@@ -38,6 +40,25 @@ class RedisModule implements WinterModule {
         }
 
         $this->addBeanComponent($ctx, $ctxData, RedisQueueServiceImpl::class);
+        $this->registerRateLimitStore($ctx, $ctxData);
+    }
+
+    /**
+     * The "redis" rate-limit store (winter-boot 2.4+), registered in init()
+     * so winter-boot finds it when it checks the limits at startup. It
+     * looks the template up on first use, in a worker.
+     */
+    protected function registerRateLimitStore(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        if (!interface_exists(RateLimitStore::class) || $ctx->hasBeanByName(RedisRateLimitStore::BEAN)) {
+            return;
+        }
+        $store = new RedisRateLimitStore(
+            $ctx,
+            (string)$ctx->getPropertyStr('winter.resilience.ratelimit.redis.template', ''),
+            (string)$ctx->getPropertyStr('winter.resilience.ratelimit.redis.prefix', RedisRateLimitStore::DEFAULT_PREFIX)
+        );
+        $ctxData->getBeanProvider()->registerInternalBean($store, RedisRateLimitStore::class, false,
+            RedisRateLimitStore::BEAN, false);
     }
 
     public function begin(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
