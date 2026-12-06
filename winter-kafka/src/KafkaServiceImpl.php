@@ -12,6 +12,7 @@ use dev\winterframework\kafka\producer\ProducerConfiguration;
 use dev\winterframework\kafka\producer\ProducerConfigurations;
 use dev\winterframework\stereotype\Autowired;
 use dev\winterframework\util\log\Wlf4p;
+use dev\winterframework\kafka\error\KafkaError;
 
 class KafkaServiceImpl implements KafkaService {
     use Wlf4p;
@@ -43,7 +44,8 @@ class KafkaServiceImpl implements KafkaService {
     ): bool {
         if (!($producerOrName instanceof ProducerConfiguration)) {
             if (!isset($this->producers[$producerOrName])) {
-                throw new KafkaException('Could not find Kafka producer ' . $producerOrName);
+                throw new KafkaException('Could not find Kafka producer ' . $producerOrName)
+                    ->withWinterErrorCode(KafkaError::PRODUCER_NOT_FOUND);
             }
             $producer = $this->producers[$producerOrName];
         } else {
@@ -71,7 +73,8 @@ class KafkaServiceImpl implements KafkaService {
     ): void {
         if (!($producerOrName instanceof ProducerConfiguration)) {
             if (!isset($this->producers[$producerOrName])) {
-                throw new KafkaException('Could not find Kafka producer ' . $producerOrName);
+                throw new KafkaException('Could not find Kafka producer ' . $producerOrName)
+                    ->withWinterErrorCode(KafkaError::PRODUCER_NOT_FOUND);
             }
             $producer = $this->producers[$producerOrName];
         } else {

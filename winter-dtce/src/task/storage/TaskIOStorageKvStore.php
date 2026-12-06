@@ -10,6 +10,7 @@ use dev\winterframework\io\stream\InputStream;
 use dev\winterframework\io\stream\StringInputStream;
 use dev\winterframework\util\log\Wlf4p;
 use Throwable;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskIOStorageKvStore implements TaskIOStorageHandler {
     use Wlf4p;
@@ -27,7 +28,8 @@ class TaskIOStorageKvStore implements TaskIOStorageHandler {
     ) {
         $port = $this->ctx->getPropertyInt('winter.kv.port', 0);
         if ($port <= 0) {
-            throw new DtceException('Shared KV server is not setup to use KV Store');
+            throw new DtceException('Shared KV server is not setup to use KV Store')
+                ->withWinterErrorCode(DtceError::KV_STORE_NOT_CONFIGURED);
         }
 
         $this->client = $this->ctx->beanByClass(KvTemplate::class);
@@ -45,7 +47,8 @@ class TaskIOStorageKvStore implements TaskIOStorageHandler {
                 $value = $this->client->get($this->domain, '' . $dataId);
 
                 if (is_null($value)) {
-                    throw new DtceException('Could not find data for dataId ' . $dataId . ' in KV store');
+                    throw new DtceException('Could not find data for dataId ' . $dataId . ' in KV store')
+                        ->withWinterErrorCode(DtceError::TASK_DATA_NOT_FOUND);
                 }
             } catch (Throwable $e) {
                 self::logException($e);

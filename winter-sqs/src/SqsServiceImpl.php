@@ -12,6 +12,7 @@ use dev\winterframework\sqs\consumer\ConsumerConfigurations;
 use dev\winterframework\sqs\exception\SqsException;
 use dev\winterframework\stereotype\Autowired;
 use dev\winterframework\util\log\Wlf4p;
+use dev\winterframework\sqs\error\SqsError;
 
 class SqsServiceImpl implements SqsService {
     use Wlf4p;
@@ -163,7 +164,8 @@ class SqsServiceImpl implements SqsService {
             return $this->connections[$name];
         }
 
-        throw new SqsException('SQS connection not found: ' . $name);
+        throw new SqsException('SQS connection not found: ' . $name)
+            ->withWinterErrorCode(SqsError::CONNECTION_NOT_FOUND);
     }
 
     protected function resolveClient(string $connectionName): SqsClient {

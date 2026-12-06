@@ -10,6 +10,7 @@ use dev\winterframework\scim\protocol\ScimException;
 use dev\winterframework\scim\schema\AttributeType;
 use dev\winterframework\scim\schema\ResolvedAttribute;
 use dev\winterframework\scim\schema\ResourceType;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Turns a filter into a DQL condition over the caller's entities, the role
@@ -59,7 +60,8 @@ final class DqlFilterConverter {
             $node instanceof ValuePath => $this->node($node->filter, $node->path),
             $node instanceof Presence => $this->presence($this->path($node->path, $parent)),
             $node instanceof Comparison => $this->comparison($node, $this->path($node->path, $parent)),
-            default => throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'Unsupported filter'),
+            default => throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'Unsupported filter')
+                ->withWinterErrorCode(ScimError::UNSUPPORTED_FILTER),
         };
     }
 
@@ -109,12 +111,14 @@ final class DqlFilterConverter {
     private function field(AttributePath $path): array {
         $resolved = $this->type->resolve($path);
         if ($resolved === null) {
-            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Unknown attribute '$path'");
+            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Unknown attribute '$path'")
+                ->withWinterErrorCode(ScimError::UNKNOWN_ATTRIBUTE);
         }
         if ($resolved->subAttribute === null && $resolved->attribute->isComplex()) {
             $value = $resolved->attribute->subAttribute('value');
             if ($value === null) {
-                throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'$path' is a complex attribute: name one of its sub-attributes");
+                throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'$path' is a complex attribute: name one of its sub-attributes")
+                    ->withWinterErrorCode(ScimError::COMPLEX_ATTRIBUTE_NEEDS_SUB);
             }
             $path = $path->withSub('value');
             $resolved = new ResolvedAttribute($resolved->schema, $resolved->attribute, $value, $resolved->inExtension);
@@ -122,7 +126,8 @@ final class DqlFilterConverter {
         $key = $resolved->inExtension ? strtolower($resolved->schema->id) . ':' . $path->key() : $path->key();
         $field = $this->fields[$key] ?? null;
         if ($field === null) {
-            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Filtering on '$path' is not supported");
+            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Filtering on '$path' is not supported")
+                ->withWinterErrorCode(ScimError::FILTER_ATTRIBUTE_UNSUPPORTED);
         }
         return [$field, $resolved];
     }

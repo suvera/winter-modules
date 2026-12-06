@@ -18,6 +18,7 @@ use dev\winterframework\io\metrics\prometheus\PrometheusMetricRegistry;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\log\Wlf4p;
 use Ramsey\Uuid\Uuid;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskExecutionServiceImpl implements TaskExecutionService {
     use Wlf4p;
@@ -159,7 +160,8 @@ class TaskExecutionServiceImpl implements TaskExecutionService {
         $success = $this->taskServer->addTask($task);
 
         if (!$success || !$task->getId()) {
-            throw new DtceException('Could not create Task on the server');
+            throw new DtceException('Could not create Task on the server')
+                ->withWinterErrorCode(DtceError::TASK_CREATE_FAILED);
         }
 
         self::logInfo('Task sent to server, TaskId: ' . $task->getId());
@@ -174,7 +176,8 @@ class TaskExecutionServiceImpl implements TaskExecutionService {
         $task = $this->taskServer->getTask($this->getTaskName(), $taskId);
 
         if (!$task) {
-            throw new DtceException('Could not get task status from server ');
+            throw new DtceException('Could not get task status from server ')
+                ->withWinterErrorCode(DtceError::TASK_STATUS_FAILED);
         }
         return $task;
     }

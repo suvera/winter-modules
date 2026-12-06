@@ -52,7 +52,8 @@ class OpenSearchModule implements WinterModule {
         
         if ($ctx->hasBeanByName($beanName)) {
             throw new BeansException("Bean already exist with name '" . $beanName
-                . "' OpenSearch-Config,  conflicts with other bean");
+                . "' OpenSearch-Config,  conflicts with other bean")
+                ->withWinterErrorCode(OpenSearchError::BEAN_NAME_CONFLICT);
         }
 
         unset($osConfig['name']);
@@ -81,7 +82,8 @@ class OpenSearchModule implements WinterModule {
             if (is_array($osConfig['connection_params']) && isset($osConfig['connection_params'][0])) {
                 $osConfig['connection_params'] = $osConfig['connection_params'][0];
             } else {
-                throw new ModuleException('opensearch-config has mis-configured "connection_params", must be array ');
+                throw new ModuleException('opensearch-config has mis-configured "connection_params", must be array ')
+                    ->withWinterErrorCode(OpenSearchError::INVALID_CONNECTION_PARAMS);
             }
         }
 
@@ -89,7 +91,8 @@ class OpenSearchModule implements WinterModule {
             if (is_array($osConfig['aws']) && isset($osConfig['aws'][0])) {
                 $osConfig['aws'] = $osConfig['aws'][0];
             } else {
-                throw new ModuleException('opensearch-config has mis-configured "aws", must be array ');
+                throw new ModuleException('opensearch-config has mis-configured "aws", must be array ')
+                    ->withWinterErrorCode(OpenSearchError::INVALID_AWS_CONFIG);
             }
 
             if (isset($osConfig['aws']['credentials'])

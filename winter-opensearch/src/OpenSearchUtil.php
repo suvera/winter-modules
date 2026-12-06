@@ -11,6 +11,8 @@ use GuzzleHttp\Psr7\Request as Psr7Request;
 use GuzzleHttp\Ring\Core;
 use OpenSearch\ClientBuilder;
 use Throwable;
+use dev\winterframework\opensearch\error\OpenSearchError;
+use dev\winterframework\exception\builtin\WinterInvalidArgumentException;
 
 class OpenSearchUtil {
 
@@ -107,7 +109,8 @@ class OpenSearchUtil {
 
         $region = $awsConfig['region'] ?? null;
         if (empty($region)) {
-            throw new \InvalidArgumentException('opensearch-config "aws" section requires "region"');
+            throw new WinterInvalidArgumentException('opensearch-config "aws" section requires "region"')
+                ->withWinterErrorCode(OpenSearchError::AWS_REGION_MISSING);
         }
         $service = $awsConfig['service'] ?? 'es';
 

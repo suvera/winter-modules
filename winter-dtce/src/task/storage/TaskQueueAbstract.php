@@ -11,6 +11,7 @@ use dev\winterframework\type\Queue;
 use dev\winterframework\util\log\Wlf4p;
 use Ramsey\Uuid\Uuid;
 use dev\winterframework\util\SerializationUtil;
+use dev\winterframework\dtce\error\DtceError;
 
 abstract class TaskQueueAbstract implements TaskQueueHandler {
     use Wlf4p;
@@ -118,7 +119,8 @@ abstract class TaskQueueAbstract implements TaskQueueHandler {
         $value = $this->queue->add($task->getId(), $this->taskDef['queue.writeTimeoutMs']);
         if (!$value) {
             $this->storage->delete($storeId);
-            throw new DtceException('[DTCE] Task Queue Capacity exceeded');
+            throw new DtceException('[DTCE] Task Queue Capacity exceeded')
+                ->withWinterErrorCode(DtceError::QUEUE_CAPACITY_EXCEEDED);
         }
 
         self::logInfo('Task added to store ' . $storeId);

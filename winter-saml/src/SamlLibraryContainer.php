@@ -13,6 +13,7 @@ use SimpleSAML\SAML2\Compat\AbstractContainer;
 use SimpleSAML\SAML2\Compat\ContainerSingleton;
 use dev\winterframework\util\log\Wlf4p;
 use Stringable;
+use dev\winterframework\saml\error\SamlError;
 
 /**
  * What simplesamlphp/saml2 asks of its host: a logger (Winter's), a UTC
@@ -66,7 +67,8 @@ final class SamlLibraryContainer extends AbstractContainer {
     }
 
     public function getPOSTRedirectURL(string $url, array $data = []): string {
-        throw new SamlException('HTTP-POST sending is not supported');
+        throw new SamlException('HTTP-POST sending is not supported')
+            ->withWinterErrorCode(SamlError::POST_BINDING_UNSUPPORTED);
     }
 
     public function getTempDir(): string {

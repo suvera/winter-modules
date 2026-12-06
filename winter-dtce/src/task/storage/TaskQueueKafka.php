@@ -8,20 +8,24 @@ use dev\winterframework\kafka\consumer\ConsumerConfiguration;
 use dev\winterframework\kafka\KafkaQueue;
 use dev\winterframework\kafka\producer\ProducerConfiguration;
 use dev\winterframework\type\Queue;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskQueueKafka extends TaskQueueAbstract {
 
     protected function buildTaskQueue(): Queue {
         if (!extension_loaded('rdkafka')) {
-            throw new DtceException("KafkaModule requires *rdkafka* extension in PHP runtime");
+            throw new DtceException("KafkaModule requires *rdkafka* extension in PHP runtime")
+                ->withWinterErrorCode(DtceError::EXTENSION_MISSING, ['extension' => 'rdkafka']);
         }
 
         if (!isset($this->taskDef['queue.kafka.bootstrap.servers'])) {
-            throw new DtceException("DTCE Task must have 'queue.kafka.bootstrap.servers' configured");
+            throw new DtceException("DTCE Task must have 'queue.kafka.bootstrap.servers' configured")
+                ->withWinterErrorCode(DtceError::QUEUE_CONFIG_MISSING, ['key' => 'queue.kafka.bootstrap.servers']);
         }
 
         if (!isset($this->taskDef['queue.kafka.topic'])) {
-            throw new DtceException("DTCE Task must have 'queue.kafka.topic' configured");
+            throw new DtceException("DTCE Task must have 'queue.kafka.topic' configured")
+                ->withWinterErrorCode(DtceError::QUEUE_CONFIG_MISSING, ['key' => 'queue.kafka.topic']);
         }
 
         $consumerConfig = [

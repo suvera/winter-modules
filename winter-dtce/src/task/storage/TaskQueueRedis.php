@@ -9,13 +9,15 @@ use dev\winterframework\data\redis\util\RedisUtil;
 use dev\winterframework\dtce\exception\DtceException;
 use dev\winterframework\type\Queue;
 use dev\winterframework\type\TypeAssert;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskQueueRedis extends TaskQueueAbstract {
     const PREFIX = 'winter-dtce-queue-';
 
     protected function buildTaskQueue(): Queue {
         if (!$this->ctx->hasModule(RedisModule::class)) {
-            throw new DtceException('Redis Module is needed to use Redis Queue');
+            throw new DtceException('Redis Module is needed to use Redis Queue')
+                ->withWinterErrorCode(DtceError::REDIS_MODULE_MISSING);
         }
 
         $redisBean = $this->taskDef['queue.redis.bean'] ?? '';

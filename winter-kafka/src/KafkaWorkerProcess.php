@@ -16,9 +16,10 @@ use dev\winterframework\reflection\ReflectionUtil;
 use dev\winterframework\util\ExceptionUtils;
 use dev\winterframework\util\log\Wlf4p;
 use RdKafka\KafkaConsumerTopic;
-use RuntimeException;
+use dev\winterframework\exception\builtin\WinterRuntimeException;
 use Swoole\Coroutine;
 use Throwable;
+use dev\winterframework\kafka\error\KafkaError;
 
 class KafkaWorkerProcess extends ServerWorkerProcess {
     use Wlf4p;
@@ -144,13 +145,14 @@ class KafkaWorkerProcess extends ServerWorkerProcess {
                 $this->consumer->unsetRawConsumer();
 
                 if ($topics->count() != 1) {
-                    throw new RuntimeException('Kafka Topic "' . $topic . '" does not exist ');
+                    throw new WinterRuntimeException('Kafka Topic "' . $topic . '" does not exist ')
+                        ->withWinterErrorCode(KafkaError::TOPIC_NOT_FOUND);
                 }
 
                 foreach ($topics as $t) {
                     if ($t->getErr()) {
-                        throw new RuntimeException('Kafka Topic "' . $topic . '" does not exist. "'
-                            . rd_kafka_err2str($t->getErr()) . '" ');
+                        throw new WinterRuntimeException('Kafka Topic "' . $topic . '" does not exist. "'
+                            . rd_kafka_err2str($t->getErr()) . '" ')->withWinterErrorCode(KafkaError::TOPIC_NOT_FOUND);
                     }
                 }
             }

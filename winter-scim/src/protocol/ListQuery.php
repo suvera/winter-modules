@@ -7,6 +7,7 @@ namespace dev\winterframework\scim\protocol;
 use dev\winterframework\scim\filter\AttributePath;
 use dev\winterframework\scim\filter\FilterNode;
 use dev\winterframework\scim\filter\FilterParser;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * A list or search request (RFC 7644 §3.4.2, §3.4.3): the filter, 1-based
@@ -45,7 +46,8 @@ final readonly class ListQuery {
     public static function fromSearchRequest(array $body, int $maxResults): self {
         $schemas = Keys::get($body, 'schemas');
         if (!is_array($schemas) || !in_array(self::SEARCH_SCHEMA, $schemas, true)) {
-            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'A search request must carry the ' . self::SEARCH_SCHEMA . ' schema');
+            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'A search request must carry the ' . self::SEARCH_SCHEMA . ' schema')
+                ->withWinterErrorCode(ScimError::SEARCH_SCHEMA_MISSING);
         }
         return self::from(
             Keys::get($body, 'filter'),
@@ -68,7 +70,8 @@ final readonly class ListQuery {
 
     private static function from(mixed $filter, mixed $startIndex, mixed $count, mixed $attributes, mixed $excluded, int $maxResults): self {
         if ($filter !== null && !is_string($filter)) {
-            throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'The filter must be a string');
+            throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'The filter must be a string')
+                ->withWinterErrorCode(ScimError::FILTER_NOT_STRING);
         }
         $parsed = $filter === null || trim($filter) === '' ? null : FilterParser::parse($filter);
         $start = max(1, self::integer($startIndex, 'startIndex') ?? 1);
@@ -84,7 +87,8 @@ final readonly class ListQuery {
         if (is_int($value) || (is_string($value) && preg_match('/^-?\d+$/', $value))) {
             return (int)$value;
         }
-        throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'$name' must be an integer");
+        throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'$name' must be an integer")
+            ->withWinterErrorCode(ScimError::NOT_AN_INTEGER);
     }
 
     /** @return list<AttributePath> from a comma-separated string or a list */

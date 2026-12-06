@@ -17,6 +17,7 @@ use dev\winterframework\util\DateUtil;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 use dev\winterframework\util\SerializationUtil;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskQueuePdbc extends TaskQueueAbstract implements Queue {
     protected PdbcTemplate $pdbc;
@@ -42,7 +43,8 @@ class TaskQueuePdbc extends TaskQueueAbstract implements Queue {
 
         $attrs = $ref->getAttributes(Table::class);
         if (!$attrs) {
-            throw new DtceException('DTCE Task Queue Entity is not annotated with #[Table] ' . $entityClass);
+            throw new DtceException('DTCE Task Queue Entity is not annotated with #[Table] ' . $entityClass)
+                ->withWinterErrorCode(DtceError::ENTITY_TABLE_MISSING);
         }
         $attr = $attrs[0];
 
@@ -51,7 +53,7 @@ class TaskQueuePdbc extends TaskQueueAbstract implements Queue {
             $table = $attr->newInstance();
         } catch (Throwable $e) {
             throw new DtceException('DTCE Task Queue Entity is annotated with #[Table] with invalid params '
-                . $entityClass . ' ' . $e->getMessage(), 0, $e);
+                . $entityClass . ' ' . $e->getMessage(), 0, $e)->withWinterErrorCode(DtceError::ENTITY_TABLE_INVALID);
         }
 
         $this->entityDef = new $entityClass();

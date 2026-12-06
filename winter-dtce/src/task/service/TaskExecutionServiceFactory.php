@@ -6,6 +6,7 @@ namespace dev\winterframework\dtce\task\service;
 use dev\winterframework\core\context\ApplicationContext;
 use dev\winterframework\dtce\exception\DtceException;
 use dev\winterframework\dtce\task\server\TaskServer;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskExecutionServiceFactory {
 
@@ -33,7 +34,8 @@ class TaskExecutionServiceFactory {
 
     public function executionService(string $taskName): TaskExecutionService {
         if (!isset($this->taskExServices[$taskName])) {
-            throw new DtceException('Could not find task with name ' . $taskName);
+            throw new DtceException('Could not find task with name ' . $taskName)
+                ->withWinterErrorCode(DtceError::TASK_NOT_FOUND);
         }
 
         return $this->taskExServices[$taskName];

@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace dev\winterframework\data\redis\phpredis;
 
 use dev\winterframework\util\log\Wlf4p;
-use InvalidArgumentException;
+use dev\winterframework\exception\builtin\WinterInvalidArgumentException;
 use Redis;
+use dev\winterframework\data\redis\error\RedisError;
 
 /**
  * @method mixed acl(mixed $subcmd, array $args)
@@ -258,7 +259,8 @@ class PhpRedisTemplate implements PhpRedisAbstractTemplate {
     protected function connect(string $persistentId): Redis {
         $port = intval($this->config['port'] ?? 6379);
         if ($port < 1 || $port > 65535) {
-            throw new InvalidArgumentException("Invalid Redis port: $port");
+            throw new WinterInvalidArgumentException("Invalid Redis port: $port")
+                ->withWinterErrorCode(RedisError::INVALID_PORT);
         }
 
         $host = strval($this->config['host'] ?? '');

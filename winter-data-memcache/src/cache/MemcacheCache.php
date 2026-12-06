@@ -13,6 +13,7 @@ use dev\winterframework\exception\IllegalStateException;
 use dev\winterframework\util\SerializationUtil;
 use dev\winterframework\util\log\Wlf4p;
 use Throwable;
+use dev\winterframework\data\memcache\error\MemcacheError;
 
 /**
  * Cache over Memcached. Entry keys carry a per-cache namespace version;
@@ -126,7 +127,7 @@ class MemcacheCache implements Cache {
         } catch (Throwable $e) {
             throw new ValueRetrievalException('Provider to cache value is failed for "'
                 . $key . '"', 0, $e
-            );
+            )->withWinterErrorCode(MemcacheError::CACHE_VALUE_PROVIDER_FAILED);
         }
 
         if (is_null($value)) {
@@ -147,7 +148,7 @@ class MemcacheCache implements Cache {
         } else {
             throw new IllegalStateException('value in cache is not of type "'
                 . $class . '" for key "' . $key . '"'
-            );
+            )->withWinterErrorCode(MemcacheError::CACHE_VALUE_TYPE_MISMATCH);
         }
     }
 

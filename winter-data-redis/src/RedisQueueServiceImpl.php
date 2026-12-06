@@ -13,6 +13,7 @@ use dev\winterframework\data\redis\phpredis\PhpRedisAbstractTemplate;
 use dev\winterframework\data\redis\util\RedisUtil;
 use dev\winterframework\stereotype\Autowired;
 use dev\winterframework\util\log\Wlf4p;
+use dev\winterframework\data\redis\error\RedisError;
 
 class RedisQueueServiceImpl implements RedisQueueService {
     use Wlf4p;
@@ -66,7 +67,8 @@ class RedisQueueServiceImpl implements RedisQueueService {
 
         $entryId = self::normalizeEntryId($id, $stream, self::lastError($redis));
         if ($entryId === '') {
-            throw new RedisQueueException('Could not send message to Redis stream ' . $stream);
+            throw new RedisQueueException('Could not send message to Redis stream ' . $stream)
+                ->withWinterErrorCode(RedisError::QUEUE_SEND_FAILED);
         }
 
         return $entryId;
@@ -252,7 +254,7 @@ class RedisQueueServiceImpl implements RedisQueueService {
         } catch (\Throwable $e) {
             throw new RedisQueueException(
                 'No Redis queue consumer "' . $fallback . '" and no default redis bean found', 0, $e
-            );
+            )->withWinterErrorCode(RedisError::QUEUE_REDIS_BEAN_MISSING);
         }
     }
 

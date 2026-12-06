@@ -11,6 +11,7 @@ use dev\winterframework\util\log\Wlf4p;
 use RdKafka\KafkaErrorException as RdKafkaException;
 use RdKafka\TopicPartition;
 use Throwable;
+use dev\winterframework\kafka\error\KafkaError;
 
 class KafkaUtil {
     use Wlf4p;
@@ -82,7 +83,8 @@ class KafkaUtil {
                 $onFailed($producer->getName(), $message, $key);
             }
 
-            throw new KafkaException('Could not produce message', 0, $exception);
+            throw new KafkaException('Could not produce message', 0, $exception)
+                ->withWinterErrorCode(KafkaError::PRODUCE_FAILED);
         }
     }
 
@@ -168,7 +170,8 @@ class KafkaUtil {
         if ($onFailed != null) {
             $onFailed($producer->getName(), $message, $key);
         }
-        throw new KafkaException('Could not produce message in a transaction', 0, $exception);
+        throw new KafkaException('Could not produce message in a transaction', 0, $exception)
+            ->withWinterErrorCode(KafkaError::TRANSACTIONAL_PRODUCE_FAILED);
     }
 
     /**

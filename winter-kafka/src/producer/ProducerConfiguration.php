@@ -15,6 +15,7 @@ use RdKafka\Conf as RdKafkaConf;
 use RdKafka\Producer;
 use RdKafka\ProducerTopic;
 use Throwable;
+use dev\winterframework\kafka\error\KafkaError;
 
 class ProducerConfiguration {
     use Wlf4p;
@@ -238,7 +239,8 @@ class ProducerConfiguration {
     public function getTopicObject(): ProducerTopic {
         $this->ensureProducer();
         if (!isset($this->topicObject)) {
-            throw new KafkaException('Kafka producer "' . $this->getName() . '" has no topic configured');
+            throw new KafkaException('Kafka producer "' . $this->getName() . '" has no topic configured')
+                ->withWinterErrorCode(KafkaError::PRODUCER_TOPIC_MISSING);
         }
         return $this->topicObject;
     }

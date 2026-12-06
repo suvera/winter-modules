@@ -60,7 +60,8 @@ class MemcacheModule implements WinterModule {
 
             if ($ctx->hasBeanByName($dataConfig['name'])) {
                 throw new BeansException("Bean already exist with name '" . $dataConfig['name']
-                    . "' Memcache 'configuration' name conflicts with other bean");
+                    . "' Memcache 'configuration' name conflicts with other bean")
+                    ->withWinterErrorCode(MemcacheError::BEAN_NAME_CONFLICT);
             }
 
             $tpl = new MemcacheTemplateImpl($dataConfig, true);
@@ -97,7 +98,8 @@ class MemcacheModule implements WinterModule {
 
             if ($ctx->hasBeanByName($dataConfig['name'])) {
                 throw new BeansException("Bean already exist with name '" . $dataConfig['name']
-                    . "' Memcached 'configuration' name conflicts with other bean");
+                    . "' Memcached 'configuration' name conflicts with other bean")
+                    ->withWinterErrorCode(MemcacheError::BEAN_NAME_CONFLICT);
             }
 
             $tpl = new MemcachedTemplateImpl($dataConfig, true);

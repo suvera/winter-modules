@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace dev\winterframework\opensearch;
 
 use GuzzleHttp\Ring\Core;
-use GuzzleHttp\Ring\Exception\ConnectException;
-use GuzzleHttp\Ring\Exception\RingException;
+use dev\winterframework\opensearch\exception\OpenSearchConnectException;
+use dev\winterframework\opensearch\exception\OpenSearchTransportException;
 use GuzzleHttp\Ring\Future\CompletedFutureArray;
 use OpenSearch\ClientBuilder;
 use Swoole\Coroutine;
@@ -135,7 +135,7 @@ class SwooleHttpHandler {
                         'total_time' => microtime(true) - $start,
                     ],
                     'curl' => ['errno' => 7, 'error' => $errMsg],
-                    'error' => new ConnectException($errMsg),
+                    'error' => new OpenSearchConnectException($errMsg),
                 ]);
             }
 
@@ -173,7 +173,7 @@ class SwooleHttpHandler {
                     'total_time' => microtime(true) - $start,
                 ],
                 'curl' => ['errno' => 7, 'error' => $e->getMessage()],
-                'error' => new RingException($e->getMessage()),
+                'error' => new OpenSearchTransportException($e->getMessage()),
             ]);
         } finally {
             if ($client !== null) {

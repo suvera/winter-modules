@@ -1,5 +1,1 @@
 # Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
-RedisModule.php 2
-RedisQueueServiceImpl.php 2
-cache/RedisCache.php 2
-phpredis/PhpRedisTemplate.php 1

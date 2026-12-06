@@ -7,6 +7,7 @@ use Aws\Sqs\SqsClient;
 use dev\winterframework\sqs\exception\SqsException;
 use dev\winterframework\util\log\Wlf4p;
 use Throwable;
+use dev\winterframework\sqs\error\SqsError;
 
 class SqsUtil {
     use Wlf4p;
@@ -81,7 +82,8 @@ class SqsUtil {
                 $onFailed($queueName, $message);
             }
 
-            throw new SqsException('Could not send SQS message to ' . $queueName, 0, $exception);
+            throw new SqsException('Could not send SQS message to ' . $queueName, 0, $exception)
+                ->withWinterErrorCode(SqsError::SEND_FAILED);
         }
     }
 

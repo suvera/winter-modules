@@ -1,4 +1,1 @@
 # Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
-IdentityProviderSettings.php 2
-SamlLibraryContainer.php 1
-SamlServiceProvider.php 11

@@ -11,6 +11,7 @@ use dev\winterframework\scim\schema\CoreSchemas;
 use dev\winterframework\scim\schema\Mutability;
 use dev\winterframework\scim\schema\ResourceSchema;
 use dev\winterframework\scim\schema\ResourceType;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Checks a resource a client sent (POST, PUT, or the result of a PATCH)
@@ -36,11 +37,13 @@ final readonly class ResourceValidator {
      */
     public function normalize(array $input, ?array $existing = null): array {
         if ($input !== [] && array_is_list($input)) {
-            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The resource must be a JSON object');
+            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The resource must be a JSON object')
+                ->withWinterErrorCode(ScimError::RESOURCE_NOT_OBJECT);
         }
         $schemas = Keys::get($input, 'schemas');
         if (!is_array($schemas) || !in_array(strtolower($this->type->schema->id), array_map(static fn($s) => strtolower((string)$s), $schemas), true)) {
-            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, "'schemas' must include " . $this->type->schema->id);
+            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, "'schemas' must include " . $this->type->schema->id)
+                ->withWinterErrorCode(ScimError::RESOURCE_SCHEMA_MISSING);
         }
 
         $out = ['schemas' => [$this->type->schema->id]];
@@ -51,7 +54,8 @@ final readonly class ResourceValidator {
                 continue;
             }
             if (!is_array($value) || (array_is_list($value) && $value !== [])) {
-                throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, "'{$extension->id}' must be an object");
+                throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, "'{$extension->id}' must be an object")
+                    ->withWinterErrorCode(ScimError::EXTENSION_NOT_OBJECT);
             }
             $previous = Keys::get($existing ?? [], $extension->id);
             $normalized = $this->object($value, $extension, false, is_array($previous) ? $previous : []);
@@ -62,7 +66,8 @@ final readonly class ResourceValidator {
         }
         foreach ($this->type->requiredExtensions as $urn) {
             if (!isset($out[$urn])) {
-                throw new ScimException(400, ScimErrorType::INVALID_VALUE, "The '$urn' extension is required");
+                throw new ScimException(400, ScimErrorType::INVALID_VALUE, "The '$urn' extension is required")
+                    ->withWinterErrorCode(ScimError::EXTENSION_REQUIRED);
             }
         }
         return $out;
@@ -84,11 +89,13 @@ final readonly class ResourceValidator {
             }
             $value = $this->value($definition, $value, $definition->name);
             if ($definition->mutability === Mutability::IMMUTABLE && $previous !== null && $value !== $previous) {
-                throw new ScimException(400, ScimErrorType::MUTABILITY, "'{$definition->name}' is immutable");
+                throw new ScimException(400, ScimErrorType::MUTABILITY, "'{$definition->name}' is immutable")
+                    ->withWinterErrorCode(ScimError::IMMUTABLE_ATTRIBUTE);
             }
             if ($value === null) {
                 if ($definition->required) {
-                    throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'{$definition->name}' is required");
+                    throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'{$definition->name}' is required")
+                        ->withWinterErrorCode(ScimError::REQUIRED_ATTRIBUTE);
                 }
                 continue;
             }
@@ -162,6 +169,7 @@ final readonly class ResourceValidator {
     }
 
     private static function invalid(string $message): ScimException {
-        return new ScimException(400, ScimErrorType::INVALID_VALUE, $message);
+        return new ScimException(400, ScimErrorType::INVALID_VALUE, $message)
+            ->withWinterErrorCode(ScimError::INVALID_ATTRIBUTE_VALUE);
     }
 }

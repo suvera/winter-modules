@@ -20,6 +20,7 @@ use dev\winterframework\scim\protocol\ScimException;
 use dev\winterframework\scim\schema\ResourceType;
 use dev\winterframework\scim\schema\ServiceProviderConfig;
 use Throwable;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * The SCIM 2.0 protocol over an app's {@see ScimResourceService}s
@@ -95,7 +96,8 @@ final class ScimEndpoint {
     }
 
     public function me(): ResponseEntity {
-        return self::error(new ScimException(501, null, '/Me is not supported: SCIM tokens belong to provisioning clients'));
+        return self::error(new ScimException(501, null, '/Me is not supported: SCIM tokens belong to provisioning clients')
+            ->withWinterErrorCode(ScimError::ME_NOT_SUPPORTED));
     }
 
     public function list(string $type, HttpRequest $request): ResponseEntity {
@@ -203,7 +205,8 @@ final class ScimEndpoint {
     }
 
     private function service(string $type): ScimResourceService {
-        return $this->services[strtolower($type)] ?? throw new ScimException(404, null, "Unknown resource type '$type'");
+        return $this->services[strtolower($type)] ?? throw new ScimException(404, null, "Unknown resource type '$type'")
+            ->withWinterErrorCode(ScimError::UNKNOWN_RESOURCE_TYPE);
     }
 
     /** @param callable(): ResponseEntity $action */
@@ -214,7 +217,8 @@ final class ScimEndpoint {
             return self::error($e);
         } catch (Throwable $e) {
             self::logException($e, 'SCIM request failed');
-            return self::error(new ScimException(500, null, 'Internal error'));
+            return self::error(new ScimException(500, null, 'Internal error')
+                ->withWinterErrorCode(ScimError::INTERNAL));
         }
     }
 
@@ -223,10 +227,12 @@ final class ScimEndpoint {
         try {
             $body = json_decode($request->getRawBody(), true, 64, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The body is not valid JSON');
+            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The body is not valid JSON')
+                ->withWinterErrorCode(ScimError::BODY_INVALID_JSON);
         }
         if (!is_array($body) || ($body !== [] && array_is_list($body))) {
-            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The body must be a JSON object');
+            throw new ScimException(400, ScimErrorType::INVALID_SYNTAX, 'The body must be a JSON object')
+                ->withWinterErrorCode(ScimError::BODY_NOT_OBJECT);
         }
         return $body;
     }

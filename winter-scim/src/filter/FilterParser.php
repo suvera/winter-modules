@@ -6,6 +6,7 @@ namespace dev\winterframework\scim\filter;
 
 use dev\winterframework\scim\protocol\ScimErrorType;
 use dev\winterframework\scim\protocol\ScimException;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Parses SCIM filters and PATCH paths (RFC 7644 §3.4.2.2, §3.5.2) into the
@@ -216,7 +217,8 @@ final class FilterParser {
 
     private function fail(string $message): never {
         $offset = $this->tokens[$this->pos][2] ?? strlen($this->input);
-        throw new ScimException(400, $this->error, "$message at offset $offset of '{$this->input}'");
+        throw new ScimException(400, $this->error, "$message at offset $offset of '{$this->input}'")
+            ->withWinterErrorCode(ScimError::FILTER_SYNTAX);
     }
 
     private function tokenize(): void {

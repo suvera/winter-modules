@@ -7,6 +7,7 @@ namespace dev\winterframework\scim\schema;
 use dev\winterframework\scim\filter\AttributePath;
 use dev\winterframework\scim\protocol\ScimErrorType;
 use dev\winterframework\scim\protocol\ScimException;
+use dev\winterframework\scim\error\ScimError;
 
 /** A resource type (RFC 7643 §6): its endpoint, core schema and schema extensions. */
 final readonly class ResourceType {
@@ -54,7 +55,8 @@ final readonly class ResourceType {
     public function resolve(AttributePath $path, ScimErrorType $error = ScimErrorType::INVALID_FILTER): ?ResolvedAttribute {
         $schema = $path->schema === null ? $this->schema : $this->schemaById($path->schema);
         if ($schema === null) {
-            throw new ScimException(400, $error, "Unknown schema '{$path->schema}' for $this->id");
+            throw new ScimException(400, $error, "Unknown schema '{$path->schema}' for $this->id")
+                ->withWinterErrorCode(ScimError::UNKNOWN_SCHEMA);
         }
         $inExtension = $schema !== $this->schema;
         $attribute = $schema->attribute($path->name);

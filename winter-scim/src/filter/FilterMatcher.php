@@ -11,6 +11,7 @@ use dev\winterframework\scim\protocol\ScimException;
 use dev\winterframework\scim\schema\AttributeDefinition;
 use dev\winterframework\scim\schema\AttributeType;
 use dev\winterframework\scim\schema\ResourceType;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Evaluates a filter against a resource in memory (RFC 7644 §3.4.2.2): the
@@ -51,9 +52,11 @@ final readonly class FilterMatcher {
                 $filter,
                 self::flatten([Keys::get($value, $filter->path->name)]),
                 $attribute->subAttribute($filter->path->name)
-                    ?? throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'{$attribute->name}' has no sub-attribute '{$filter->path->name}'"),
+                    ?? throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'{$attribute->name}' has no sub-attribute '{$filter->path->name}'")
+                        ->withWinterErrorCode(ScimError::UNKNOWN_SUB_ATTRIBUTE),
             ),
-            default => throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'Value filters cannot be nested'),
+            default => throw new ScimException(400, ScimErrorType::INVALID_FILTER, 'Value filters cannot be nested')
+                ->withWinterErrorCode(ScimError::NESTED_VALUE_FILTER),
         };
     }
 
@@ -73,7 +76,8 @@ final readonly class FilterMatcher {
         if ($definition->isComplex()) {
             $sub = $definition->subAttribute('value');
             if ($sub === null) {
-                throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'{$filter->path}' is a complex attribute: name one of its sub-attributes");
+                throw new ScimException(400, ScimErrorType::INVALID_FILTER, "'{$filter->path}' is a complex attribute: name one of its sub-attributes")
+                    ->withWinterErrorCode(ScimError::COMPLEX_ATTRIBUTE_NEEDS_SUB);
             }
             $values = self::flatten(array_map(static fn($v) => is_array($v) ? Keys::get($v, 'value') : $v, $values));
             $definition = $sub;
@@ -140,7 +144,8 @@ final readonly class FilterMatcher {
     private function definition(AttributePath $path): AttributeDefinition {
         $resolved = $this->type->resolve($path);
         if ($resolved === null) {
-            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Unknown attribute '$path'");
+            throw new ScimException(400, ScimErrorType::INVALID_FILTER, "Unknown attribute '$path'")
+                ->withWinterErrorCode(ScimError::UNKNOWN_ATTRIBUTE);
         }
         return $resolved->definition();
     }

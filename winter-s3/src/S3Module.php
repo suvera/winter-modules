@@ -52,7 +52,7 @@ class S3Module implements WinterModule {
         
         if ($ctx->hasBeanByName($beanName)) {
             throw new BeansException("Bean already exist with name '" . $beanName
-                . "' S3-Config,  conflicts with other bean");
+                . "' S3-Config,  conflicts with other bean")->withWinterErrorCode(S3Error::BEAN_NAME_CONFLICT);
         }
 
         unset($s3Config['name']);
@@ -108,7 +108,8 @@ class S3Module implements WinterModule {
             if (is_array($s3Config['http']) && isset($s3Config['http'][0])) {
                 $s3Config['http'] = $s3Config['http'][0];
             } else if (!is_array($s3Config['http'])) {
-                throw new ModuleException('s3-config has mis-configured "http", must be array ');
+                throw new ModuleException('s3-config has mis-configured "http", must be array ')
+                    ->withWinterErrorCode(S3Error::INVALID_HTTP_CONFIG);
             }
         }
     }

@@ -61,6 +61,28 @@ T::test('module roots are coded exceptions in their own area', function (): void
     }
 });
 
+T::test('sites the token scan cannot see carry their codes at runtime', function (): void {
+    $e = dev\winterframework\scim\protocol\ScimException::notFound('User', '42');
+    T::eq(dev\winterframework\scim\error\ScimError::RESOURCE_NOT_FOUND, $e->getWinterErrorCode());
+    T::eq("User '42' not found", $e->getMessage());
+
+    $c = new dev\winterframework\opensearch\exception\OpenSearchConnectException('down');
+    T::true($c instanceof GuzzleHttp\Ring\Exception\ConnectException, 'still a Ring ConnectException');
+    T::eq(dev\winterframework\opensearch\error\OpenSearchError::CONNECT_FAILED, ErrorCodes::of($c));
+    $r = new dev\winterframework\opensearch\exception\OpenSearchTransportException('failed');
+    T::true($r instanceof GuzzleHttp\Ring\Exception\RingException, 'still a RingException');
+    T::eq(dev\winterframework\opensearch\error\OpenSearchError::TRANSPORT_FAILED, ErrorCodes::of($r));
+
+    T::eq(dev\winterframework\kafka\error\KafkaError::REBALANCE_FAILED,
+        ErrorCodes::of(new dev\winterframework\kafka\exception\KafkaRebalanceException('x')));
+
+    $e = T::throws(dev\winterframework\scim\protocol\ScimException::class,
+        fn() => dev\winterframework\scim\filter\FilterParser::parse('userName eq'));
+    T::true($e->hasExplicitWinterErrorCode(), 'filter error has an explicit code');
+    T::eq('SCIM', ErrorCodes::areaOf($e->getWinterErrorCode()->value));
+    T::true(!ErrorCodes::isUnspecific($e->getWinterErrorCode()), 'filter error code is specific');
+});
+
 T::test('uncoded throw sites only shrink', function (): void {
     $problems = [];
     foreach (array_keys(MODULE_CODES) as $dir) {

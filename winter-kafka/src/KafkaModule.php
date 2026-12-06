@@ -26,11 +26,13 @@ class KafkaModule implements WinterModule {
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
         $ctx->beanByClass(ErrorCodeCatalog::class)->register(KafkaError::class, ['KAFKA']);
         if (!extension_loaded('rdkafka')) {
-            throw new ModuleException("KafkaModule requires *rdkafka* extension in PHP runtime");
+            throw new ModuleException("KafkaModule requires *rdkafka* extension in PHP runtime")
+                ->withWinterErrorCode(KafkaError::EXTENSION_MISSING, ['extension' => 'rdkafka']);
         }
 
         if (!extension_loaded('swoole')) {
-            throw new ModuleException("KafkaModule requires *swoole* extension in PHP runtime");
+            throw new ModuleException("KafkaModule requires *swoole* extension in PHP runtime")
+                ->withWinterErrorCode(KafkaError::EXTENSION_MISSING, ['extension' => 'swoole']);
         }
 
         $this->addBeanComponent($ctx, $ctxData, KafkaServiceImpl::class);
@@ -80,7 +82,7 @@ class KafkaModule implements WinterModule {
             $consumerDefaults['metadata.broker.list'] = $config['bootstrap.servers'];
         } else {
             throw new KafkaException('Either "bootstrap.servers" or "metadata.broker.list" must be set '
-                . 'in your kafka config ');
+                . 'in your kafka config ')->withWinterErrorCode(KafkaError::BROKER_LIST_MISSING);
         }
 
         foreach ($config['consumers'] as $data) {
@@ -108,7 +110,7 @@ class KafkaModule implements WinterModule {
             $producerDefaults['metadata.broker.list'] = $config['bootstrap.servers'];
         } else {
             throw new KafkaException('Either "bootstrap.servers" or "metadata.broker.list" must be set '
-                . 'in your kafka config ');
+                . 'in your kafka config ')->withWinterErrorCode(KafkaError::BROKER_LIST_MISSING);
         }
 
         foreach ($config['producers'] as $data) {

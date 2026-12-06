@@ -23,6 +23,7 @@ use Ramsey\Uuid\Uuid;
 use Swoole\Server;
 use Throwable;
 use dev\winterframework\util\SerializationUtil;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskServer {
     use Wlf4p;
@@ -85,7 +86,8 @@ class TaskServer {
         $curWorkerId = intval($workerNum);
         foreach ($tasks as $task) {
             if (strlen($task['name']) > 128) {
-                throw new DtceException('tasks.name must not exceed 128 characters, but ' . $task['name']);
+                throw new DtceException('tasks.name must not exceed 128 characters, but ' . $task['name'])
+                    ->withWinterErrorCode(DtceError::TASK_NAME_TOO_LONG);
             }
             $storageHandler = $task['storage.handler'] ?? '--NONE--';
             $queueHandler = $task['queue.handler'] ?? '--NONE--';
@@ -177,7 +179,8 @@ class TaskServer {
             );
         } catch (Throwable $e) {
             $this->wServer->shutdown('Could not create a DTCE Store or Queue objects', $e);
-            throw new WinterException('Could not create a DTCE Store or Queue objects');
+            throw new WinterException('Could not create a DTCE Store or Queue objects')
+                ->withWinterErrorCode(DtceError::STORE_OR_QUEUE_CREATE_FAILED);
         }
         $this->taskQueues[$taskName] = $queue;
         $this->storage[$taskName] = $store;
@@ -209,7 +212,8 @@ class TaskServer {
                 );
             } catch (Throwable $e) {
                 $this->wServer->shutdown('Could not create a DTCE Worker', $e);
-                throw new WinterException('Could not create a DTCE Worker');
+                throw new WinterException('Could not create a DTCE Worker')
+                    ->withWinterErrorCode(DtceError::WORKER_CREATE_FAILED);
             }
             $this->taskWorkerMap[$taskName][$workerId] = $worker;
             $queue = $this->taskQueues[$taskName];

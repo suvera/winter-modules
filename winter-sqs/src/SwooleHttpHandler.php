@@ -11,6 +11,8 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Swoole\Coroutine;
 use Throwable;
+use dev\winterframework\sqs\error\SqsError;
+use dev\winterframework\exception\builtin\WinterRuntimeException;
 
 /**
  * AWS SDK "http_handler" implementation backed by Swoole's coroutine HTTP client.
@@ -131,7 +133,8 @@ class SwooleHttpHandler {
                 $errMsg = ($client->errMsg ?: 'Swoole HTTP request failed')
                     . ' (' . $request->getMethod() . ' ' . (string) $uri . ')';
                 return Create::rejectionFor([
-                    'exception' => new \RuntimeException($errMsg, intval($client->errCode)),
+                    'exception' => new WinterRuntimeException($errMsg, intval($client->errCode))
+                        ->withWinterErrorCode(SqsError::HTTP_CONNECT_FAILED),
                     'connection_error' => true,
                 ]);
             }

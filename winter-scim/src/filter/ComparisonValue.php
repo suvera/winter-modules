@@ -11,6 +11,7 @@ use dev\winterframework\scim\protocol\ScimException;
 use dev\winterframework\scim\schema\AttributeDefinition;
 use dev\winterframework\scim\schema\AttributeType;
 use Throwable;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Checks a filter value against the attribute's type (RFC 7644 §3.4.2.2) and
@@ -73,6 +74,7 @@ final class ComparisonValue {
     }
 
     private static function invalid(string $message): ScimException {
-        return new ScimException(400, ScimErrorType::INVALID_FILTER, $message);
+        return new ScimException(400, ScimErrorType::INVALID_FILTER, $message)
+            ->withWinterErrorCode(ScimError::INVALID_FILTER_VALUE);
     }
 }

@@ -10,6 +10,7 @@ use dev\winterframework\data\redis\util\RedisUtil;
 use dev\winterframework\dtce\exception\DtceException;
 use dev\winterframework\io\stream\InputStream;
 use dev\winterframework\io\stream\StringInputStream;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskIOStorageRedis implements TaskIOStorageHandler {
     protected int $ttl;
@@ -21,7 +22,8 @@ class TaskIOStorageRedis implements TaskIOStorageHandler {
         protected array $taskDef
     ) {
         if (!$this->ctx->hasModule(RedisModule::class)) {
-            throw new DtceException('Redis Module is needed to use Redis Queue');
+            throw new DtceException('Redis Module is needed to use Redis Queue')
+                ->withWinterErrorCode(DtceError::REDIS_MODULE_MISSING);
         }
 
         $redisBean = $this->taskDef['storage.redis.bean'] ?? '';
@@ -35,7 +37,8 @@ class TaskIOStorageRedis implements TaskIOStorageHandler {
         $value = $this->redis->get(self::PREFIX . $dataId);
 
         if (is_null($value) || $value === false) {
-            throw new DtceException('Could not find data for dataId ' . $dataId . ' in task store');
+            throw new DtceException('Could not find data for dataId ' . $dataId . ' in task store')
+                ->withWinterErrorCode(DtceError::TASK_DATA_NOT_FOUND);
         }
 
         return new StringInputStream($value);

@@ -6,6 +6,7 @@ namespace dev\winterframework\scim\filter;
 
 use dev\winterframework\scim\protocol\ScimErrorType;
 use dev\winterframework\scim\protocol\ScimException;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * An attribute path (RFC 7644 §3.10): an optional schema URN, an attribute
@@ -37,16 +38,19 @@ final readonly class AttributePath {
             $schema = substr($text, 0, $colon);
             $rest = substr($text, $colon + 1);
             if (stripos($schema, 'urn:') !== 0) {
-                throw new ScimException(400, $error, "Invalid attribute path '$text'");
+                throw new ScimException(400, $error, "Invalid attribute path '$text'")
+                    ->withWinterErrorCode(ScimError::INVALID_ATTRIBUTE_PATH);
             }
         }
         $parts = explode('.', $rest);
         if (count($parts) > 2) {
-            throw new ScimException(400, $error, "Attribute path '$text' is nested too deeply");
+            throw new ScimException(400, $error, "Attribute path '$text' is nested too deeply")
+                ->withWinterErrorCode(ScimError::ATTRIBUTE_PATH_TOO_DEEP);
         }
         foreach ($parts as $part) {
             if (!preg_match(self::NAME, $part)) {
-                throw new ScimException(400, $error, "Invalid attribute path '$text'");
+                throw new ScimException(400, $error, "Invalid attribute path '$text'")
+                    ->withWinterErrorCode(ScimError::INVALID_ATTRIBUTE_PATH);
             }
         }
         return new self($schema, $parts[0], $parts[1] ?? null);

@@ -25,7 +25,8 @@ class DtceModule implements WinterModule {
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
         $ctx->beanByClass(ErrorCodeCatalog::class)->register(DtceError::class, ['DTCE']);
         if (!extension_loaded('swoole')) {
-            throw new ModuleException("DtceModule requires *swoole* extension in PHP runtime");
+            throw new ModuleException("DtceModule requires *swoole* extension in PHP runtime")
+                ->withWinterErrorCode(DtceError::EXTENSION_MISSING, ['extension' => 'swoole']);
         }
 
         //$this->addBeanComponent($ctx, $ctxData, SomeClass::class);

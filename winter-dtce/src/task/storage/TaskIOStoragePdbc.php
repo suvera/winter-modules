@@ -20,6 +20,7 @@ use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\DateUtil;
 use dev\winterframework\util\log\Wlf4p;
 use Throwable;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskIOStoragePdbc implements TaskIOStorageHandler {
     use Wlf4p;
@@ -57,7 +58,8 @@ class TaskIOStoragePdbc implements TaskIOStorageHandler {
 
         $attrs = $ref->getAttributes(Table::class);
         if (!$attrs) {
-            throw new DtceException('DTCE Task Storage Entity is not annotated with #[Table] ' . $entityClass);
+            throw new DtceException('DTCE Task Storage Entity is not annotated with #[Table] ' . $entityClass)
+                ->withWinterErrorCode(DtceError::ENTITY_TABLE_MISSING);
         }
         $attr = $attrs[0];
 
@@ -66,7 +68,7 @@ class TaskIOStoragePdbc implements TaskIOStorageHandler {
             $table = $attr->newInstance();
         } catch (Throwable $e) {
             throw new DtceException('DTCE Task Storage Entity is annotated with #[Table] with invalid params '
-                . $entityClass . ' ' . $e->getMessage(), 0, $e);
+                . $entityClass . ' ' . $e->getMessage(), 0, $e)->withWinterErrorCode(DtceError::ENTITY_TABLE_INVALID);
         }
         $this->table = $table;
         $this->entityClass = $entityClass;
@@ -83,7 +85,7 @@ class TaskIOStoragePdbc implements TaskIOStorageHandler {
             );
         } catch (Throwable $e) {
             throw new DtceException('Could not find data for dataId ' . $dataId . ' in task store '
-                . $e->getMessage(), 0, $e);
+                . $e->getMessage(), 0, $e)->withWinterErrorCode(DtceError::TASK_DATA_NOT_FOUND);
         }
 
         return new StringInputStream($value->getData());

@@ -1,14 +1,1 @@
 # Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
-DtceModule.php 1
-task/server/TaskServer.php 3
-task/service/TaskExecutionServiceFactory.php 1
-task/service/TaskExecutionServiceImpl.php 2
-task/storage/TaskIOStorageDisk.php 2
-task/storage/TaskIOStorageKvStore.php 2
-task/storage/TaskIOStoragePdbc.php 3
-task/storage/TaskIOStorageRedis.php 2
-task/storage/TaskQueueAbstract.php 1
-task/storage/TaskQueueKafka.php 3
-task/storage/TaskQueuePdbc.php 2
-task/storage/TaskQueueRedis.php 1
-task/storage/TaskQueueShared.php 1

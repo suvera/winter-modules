@@ -31,6 +31,7 @@ use SimpleSAML\XMLSchema\Type\BooleanValue;
 use SimpleSAML\XMLSchema\Type\IDValue;
 use SimpleSAML\XMLSchema\Type\Interface\ValueTypeInterface;
 use Throwable;
+use dev\winterframework\saml\error\SamlError;
 
 /**
  * SP-side SAML 2.0 Web Browser SSO (SAML Profiles §4.1) over
@@ -60,7 +61,8 @@ final class SamlServiceProvider {
      */
     public function startLogin(ServiceProviderSettings $sp, IdentityProviderSettings $idp, ?string $relayState = null, bool $forceAuthn = false): AuthnRedirect {
         if ($relayState !== null && strlen($relayState) > 80) {
-            throw new SamlException('RelayState is longer than 80 bytes');
+            throw new SamlException('RelayState is longer than 80 bytes')
+                ->withWinterErrorCode(SamlError::RELAY_STATE_TOO_LONG);
         }
         $id = '_' . bin2hex(random_bytes(16));
         $request = new AuthnRequest(
@@ -93,7 +95,8 @@ final class SamlServiceProvider {
         SamlReplayStore $replayStore,
     ): SamlIdentity {
         if (!is_string($post['SAMLResponse'] ?? null) || $post['SAMLResponse'] === '') {
-            throw new SamlException('The POST carries no SAMLResponse');
+            throw new SamlException('The POST carries no SAMLResponse')
+                ->withWinterErrorCode(SamlError::RESPONSE_MISSING);
         }
         $fields = ['SAMLResponse' => $post['SAMLResponse']];
         if (is_string($post['RelayState'] ?? null)) {
@@ -103,21 +106,27 @@ final class SamlServiceProvider {
         try {
             $response = $binding->receive(new ServerRequest('POST', $sp->acsUrl)->withParsedBody($fields));
         } catch (Throwable $e) {
-            throw new SamlException('Unreadable SAML response: ' . $e->getMessage(), 0, $e);
+            throw new SamlException('Unreadable SAML response: ' . $e->getMessage(), 0, $e)
+                ->withWinterErrorCode(SamlError::RESPONSE_UNREADABLE);
         }
         if (!$response instanceof Response) {
-            throw new SamlException('The message is not a SAML Response');
+            throw new SamlException('The message is not a SAML Response')
+                ->withWinterErrorCode(SamlError::NOT_A_RESPONSE);
         }
 
         $issuer = $response->getIssuer()?->getContent()->getValue();
         if ($issuer !== null && $issuer !== $idp->entityId) {
-            throw new SamlException("The response comes from '$issuer', not the configured identity provider");
+            throw new SamlException("The response comes from '$issuer', not the configured identity provider")
+                ->withWinterErrorCode(SamlError::RESPONSE_ISSUER_MISMATCH);
         }
         $inResponseTo = $response->getInResponseTo()?->getValue();
         if ($requestId !== null ? $inResponseTo !== $requestId : ($inResponseTo !== null || !$sp->allowIdpInitiated)) {
-            throw new SamlException($requestId === null && $inResponseTo === null
-                ? 'IdP-initiated sign-in is not allowed'
-                : 'The response does not answer this browser\'s sign-in request');
+            if ($requestId === null && $inResponseTo === null) {
+                throw new SamlException('IdP-initiated sign-in is not allowed')
+                    ->withWinterErrorCode(SamlError::IDP_INITIATED_NOT_ALLOWED);
+            }
+            throw new SamlException('The response does not answer this browser\'s sign-in request')
+                ->withWinterErrorCode(SamlError::IN_RESPONSE_TO_MISMATCH);
         }
 
         try {
@@ -131,11 +140,13 @@ final class SamlServiceProvider {
                 $response,
             );
         } catch (Throwable $e) {
-            throw new SamlException('The SAML response was rejected: ' . $e->getMessage(), 0, $e);
+            throw new SamlException('The SAML response was rejected: ' . $e->getMessage(), 0, $e)
+                ->withWinterErrorCode(SamlError::RESPONSE_REJECTED);
         }
         $assertion = $assertions->getOnlyElement();
         if (!$assertion instanceof Assertion) {
-            throw new SamlException('The response holds no usable assertion');
+            throw new SamlException('The response holds no usable assertion')
+                ->withWinterErrorCode(SamlError::NO_ASSERTION);
         }
         return $this->identity($assertion, $idp, $replayStore, $binding->getRelayState());
     }
@@ -185,11 +196,12 @@ final class SamlServiceProvider {
     private function identity(Assertion $assertion, IdentityProviderSettings $idp, SamlReplayStore $replayStore, ?string $relayState): SamlIdentity {
         $issuer = $assertion->getIssuer()->getContent()->getValue();
         if ($issuer !== $idp->entityId) {
-            throw new SamlException("The assertion comes from '$issuer', not the configured identity provider");
+            throw new SamlException("The assertion comes from '$issuer', not the configured identity provider")
+                ->withWinterErrorCode(SamlError::ASSERTION_ISSUER_MISMATCH);
         }
         $nameId = $assertion->getSubject()?->getIdentifier();
         if (!$nameId instanceof NameID) {
-            throw new SamlException('The assertion has no NameID');
+            throw new SamlException('The assertion has no NameID')->withWinterErrorCode(SamlError::NAME_ID_MISSING);
         }
 
         $expires = $assertion->getConditions()?->getNotOnOrAfter()?->toDateTime();
@@ -201,7 +213,8 @@ final class SamlServiceProvider {
         }
         $expiresAt = ($expires?->getTimestamp() ?? time() + 300) + 60;
         if (!$replayStore->claim($idp->entityId . '|' . $assertion->getId()->getValue(), $expiresAt)) {
-            throw new SamlException('The assertion was already used');
+            throw new SamlException('The assertion was already used')
+                ->withWinterErrorCode(SamlError::ASSERTION_REPLAYED);
         }
 
         $attributes = [];

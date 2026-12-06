@@ -8,6 +8,7 @@ use dev\winterframework\dtce\exception\DtceException;
 use dev\winterframework\io\stream\FileInputStream;
 use dev\winterframework\io\stream\InputStream;
 use dev\winterframework\util\log\Wlf4p;
+use dev\winterframework\dtce\error\DtceError;
 
 class TaskIOStorageDisk implements TaskIOStorageHandler {
     use Wlf4p;
@@ -34,7 +35,8 @@ class TaskIOStorageDisk implements TaskIOStorageHandler {
             'DTCE'
         );
         if ($written === false) {
-            throw new DtceException('Could not write to temp folder ' . $this->baseDir);
+            throw new DtceException('Could not write to temp folder ' . $this->baseDir)
+                ->withWinterErrorCode(DtceError::STORAGE_WRITE_FAILED);
         }
     }
 
@@ -69,7 +71,8 @@ class TaskIOStorageDisk implements TaskIOStorageHandler {
 
         if ($result === false) {
             self::logError('Could not create file ' . $file);
-            throw new DtceException('Could not create file ' . $file);
+            throw new DtceException('Could not create file ' . $file)
+                ->withWinterErrorCode(DtceError::STORAGE_WRITE_FAILED);
         }
         //self::logInfo('File created ' . $file);
     }

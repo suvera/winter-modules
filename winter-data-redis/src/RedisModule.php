@@ -33,7 +33,8 @@ class RedisModule implements WinterModule {
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
         $ctx->beanByClass(ErrorCodeCatalog::class)->register(RedisError::class, ['REDIS']);
         if (!extension_loaded('redis')) {
-            throw new ModuleException("RedisModule requires *redis* extension in PHP runtime");
+            throw new ModuleException("RedisModule requires *redis* extension in PHP runtime")
+                ->withWinterErrorCode(RedisError::EXTENSION_MISSING, ['extension' => 'redis']);
         }
 
         $this->addBeanComponent($ctx, $ctxData, RedisQueueServiceImpl::class);
@@ -156,7 +157,8 @@ class RedisModule implements WinterModule {
 
             if ($ctx->hasBeanByName($name)) {
                 throw new BeansException("Bean already exist with name '" . $name
-                    . "' Redis '$type' name conflicts with other bean");
+                    . "' Redis '$type' name conflicts with other bean")
+                    ->withWinterErrorCode(RedisError::BEAN_NAME_CONFLICT);
             }
 
             $tpl = $create($dataConfig);

@@ -105,7 +105,8 @@ class SqsModule implements WinterModule {
             $beanName = $connection->getName() . '_connection';
             if ($ctx->hasBeanByName($beanName)) {
                 throw new BeansException("Bean already exist with name '" . $beanName
-                    . "' SQS connection name conflicts with other bean");
+                    . "' SQS connection name conflicts with other bean")
+                    ->withWinterErrorCode(SqsError::BEAN_NAME_CONFLICT);
             }
 
             $service->addConnection($connection);

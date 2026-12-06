@@ -30,7 +30,7 @@ final class ScimException extends RuntimeException implements CodedException {
     }
 
     public static function notFound(string $resource, string $id): self {
-        return new self(404, null, "$resource '$id' not found");
+        return new self(404, null, "$resource '$id' not found")->withWinterErrorCode(ScimError::RESOURCE_NOT_FOUND);
     }
 
     /** @return array<string, mixed> */

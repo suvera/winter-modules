@@ -11,6 +11,7 @@ use dev\winterframework\scim\schema\AttributeDefinition;
 use dev\winterframework\scim\schema\Mutability;
 use dev\winterframework\scim\schema\ResolvedAttribute;
 use dev\winterframework\scim\schema\ResourceType;
+use dev\winterframework\scim\error\ScimError;
 
 /**
  * Applies a PATCH request to a resource's SCIM representation (RFC 7644
@@ -48,7 +49,8 @@ final readonly class PatchApplier {
                 $extension = $this->type->schemaById((string)$key);
                 if ($extension !== null && $extension !== $this->type->schema) {
                     if (!is_array($value)) {
-                        throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'$key' must be an object");
+                        throw new ScimException(400, ScimErrorType::INVALID_VALUE, "'$key' must be an object")
+                            ->withWinterErrorCode(ScimError::VALUE_NOT_OBJECT);
                     }
                     foreach ($value as $name => $item) {
                         $path = new PatchPath(AttributePath::parse($extension->id . ':' . $name, ScimErrorType::INVALID_PATH));
@@ -68,19 +70,23 @@ final readonly class PatchApplier {
      */
     private function at(array $resource, PatchOp $op, PatchPath $path, mixed $value): array {
         $resolved = $this->type->resolve($path->attribute, ScimErrorType::INVALID_PATH)
-            ?? throw new ScimException(400, ScimErrorType::INVALID_PATH, "Unknown attribute '{$path->attribute}'");
+            ?? throw new ScimException(400, ScimErrorType::INVALID_PATH, "Unknown attribute '{$path->attribute}'")
+                ->withWinterErrorCode(ScimError::UNKNOWN_ATTRIBUTE);
         $attribute = $resolved->attribute;
         $sub = $resolved->subAttribute;
         if ($path->subAttribute !== null) {
             if ($path->filter === null || !$attribute->isComplex()) {
-                throw new ScimException(400, ScimErrorType::INVALID_PATH, "Invalid path '{$path->attribute}'");
+                throw new ScimException(400, ScimErrorType::INVALID_PATH, "Invalid path '{$path->attribute}'")
+                    ->withWinterErrorCode(ScimError::INVALID_PATCH_PATH);
             }
             $sub = $attribute->subAttribute($path->subAttribute)
-                ?? throw new ScimException(400, ScimErrorType::INVALID_PATH, "'{$attribute->name}' has no sub-attribute '{$path->subAttribute}'");
+                ?? throw new ScimException(400, ScimErrorType::INVALID_PATH, "'{$attribute->name}' has no sub-attribute '{$path->subAttribute}'")
+                    ->withWinterErrorCode(ScimError::UNKNOWN_SUB_ATTRIBUTE);
         }
         foreach ([$attribute, $sub] as $definition) {
             if ($definition !== null && $definition->mutability === Mutability::READ_ONLY) {
-                throw new ScimException(400, ScimErrorType::MUTABILITY, "'{$definition->name}' is read-only");
+                throw new ScimException(400, ScimErrorType::MUTABILITY, "'{$definition->name}' is read-only")
+                    ->withWinterErrorCode(ScimError::READ_ONLY_ATTRIBUTE);
             }
         }
 
@@ -96,7 +102,8 @@ final readonly class PatchApplier {
 
         if ($path->filter !== null) {
             if (!$attribute->multiValued || !$attribute->isComplex()) {
-                throw new ScimException(400, ScimErrorType::INVALID_PATH, "'{$attribute->name}' is not a multi-valued complex attribute");
+                throw new ScimException(400, ScimErrorType::INVALID_PATH, "'{$attribute->name}' is not a multi-valued complex attribute")
+                    ->withWinterErrorCode(ScimError::NOT_MULTI_VALUED_COMPLEX);
             }
             $next = $this->filtered(is_array($current) ? array_values($current) : [], $op, $path, $attribute, $sub, $value);
         } elseif ($sub !== null) {
@@ -209,13 +216,15 @@ final readonly class PatchApplier {
                 $out[] = $item;
             } elseif ($op !== PatchOp::REMOVE) {
                 if (!is_array($value) || array_is_list($value)) {
-                    throw new ScimException(400, ScimErrorType::INVALID_VALUE, "The value for '{$attribute->name}[…]' must be an object");
+                    throw new ScimException(400, ScimErrorType::INVALID_VALUE, "The value for '{$attribute->name}[…]' must be an object")
+                        ->withWinterErrorCode(ScimError::VALUE_NOT_OBJECT);
                 }
                 $out[] = $value;
             }
         }
         if (!$matched && $op !== PatchOp::REMOVE) {
-            throw new ScimException(400, ScimErrorType::NO_TARGET, "No value of '{$attribute->name}' matches the filter");
+            throw new ScimException(400, ScimErrorType::NO_TARGET, "No value of '{$attribute->name}' matches the filter")
+                ->withWinterErrorCode(ScimError::NO_FILTER_MATCH);
         }
         return $out;
     }
