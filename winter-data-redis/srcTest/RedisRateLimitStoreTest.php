@@ -83,6 +83,18 @@ T::test('token bucket allows a burst, then the refill rate', function () use ($s
     T::eq(1, $d->retryAfterSeconds);
 });
 
+T::test('a slow refill still adds up while a client keeps polling', function () use ($s1) {
+    $spec = new RateLimitSpec('slow', 1, 2, 1, RateLimitAlgorithm::TOKEN_BUCKET);   // one token per 2 s
+    T::true($s1->acquire($spec, 'poll', 1)->allowed, 'the first token');
+    $end = microtime(true) + 2.5;
+    $later = 0;
+    while (microtime(true) < $end) {
+        $later += $s1->acquire($spec, 'poll', 1)->allowed ? 1 : 0;
+        usleep(1000);
+    }
+    T::eq(1, $later, 'one token refilled within 2.5 s of polling');
+});
+
 T::test('a connection error throws, for the onStoreFailure policy', function () use ($prefix) {
     $dead = new \Redis();   // never connected: every command fails
     $s = new RedisRateLimitStore(null, '', $prefix, $dead);

@@ -85,12 +85,23 @@ class RedisModule implements WinterModule {
             fn(array $c) => new PhpRedisTokenTemplate($c),
             fn(PhpRedisTokenTemplate $t) => $t->ping()
         );
+        // A wrong winter.resilience.ratelimit.redis.template stops startup here, once
+        // the templates exist, instead of degrading every request to the fallback.
+        if ($this->usesRedisRateLimits($ctx)) {
+            $ctx->beanByName(RedisRateLimitStore::BEAN)->checkTemplate();
+        }
         // The queue service needs the Swoole server (WinterServer); only build
         // it when consumers are configured, so CLI and batch runners can begin().
         if ($this->hasQueueConsumers($config)) {
             $this->buildQueueConsumers($config, $ctx);
             $this->startRedisQueue($ctx);
         }
+    }
+
+    protected function usesRedisRateLimits(ApplicationContext $ctx): bool {
+        return $ctx->hasBeanByName(RedisRateLimitStore::BEAN)
+            && ($ctx->getPropertyStr('winter.resilience.ratelimit.store', '') === 'redis'
+                || $ctx->getPropertyStr('winter.resilience.ratelimit.redis.template', '') !== '');
     }
 
     protected function hasQueueConsumers(array $config): bool {

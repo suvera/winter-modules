@@ -69,10 +69,10 @@ if tokens >= cost * 1000 then
   tokens = tokens - cost * 1000
   allowed = 1
 end
-tokens = math.floor(tokens)
-redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)
+-- Keep the fraction: a slow refill polled every few ms must still add up.
+redis.call('HSET', KEYS[1], 'tokens', string.format('%.6f', tokens), 'ts', now)
 redis.call('PEXPIRE', KEYS[1], math.ceil(cap * win / limit))
-return {allowed, tokens, now}
+return {allowed, math.floor(tokens), now}
 LUA;
 
     private ?object $redis = null;
@@ -129,10 +129,23 @@ LUA;
         return array_map('intval', $result);
     }
 
-    private function redis(): object {
-        if ($this->redis !== null) {
-            return $this->redis;
+    /**
+     * Startup check (RedisModule::begin(), master): the configured template
+     * exists. Resolves it without keeping it, so workers look it up again.
+     *
+     * @throws WinterException
+     */
+    public function checkTemplate(): void {
+        if ($this->redis === null) {
+            $this->lookup();
         }
+    }
+
+    private function redis(): object {
+        return $this->redis ??= $this->lookup();
+    }
+
+    private function lookup(): object {
         $ctx = $this->ctx ?? throw new WinterException('RedisRateLimitStore has no template')
             ->withWinterErrorCode(RedisError::STORE_UNAVAILABLE);
         $bean = $this->template !== '' ? ($ctx->hasBeanByName($this->template) ? $ctx->beanByName($this->template) : null)
@@ -142,6 +155,6 @@ LUA;
                 . ' for winter.resilience.ratelimit.redis.template')
                 ->withWinterErrorCode(RedisError::STORE_UNAVAILABLE);
         }
-        return $this->redis = $bean;
+        return $bean;
     }
 }
