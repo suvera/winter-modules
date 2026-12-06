@@ -14,6 +14,8 @@ use dev\winterframework\exception\ModuleException;
 use dev\winterframework\stereotype\Module;
 use dev\winterframework\util\log\Wlf4p;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\dtce\error\DtceError;
 
 #[Module]
 class DtceModule implements WinterModule {
@@ -21,6 +23,7 @@ class DtceModule implements WinterModule {
     use ModuleTrait;
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(DtceError::class, ['DTCE']);
         if (!extension_loaded('swoole')) {
             throw new ModuleException("DtceModule requires *swoole* extension in PHP runtime");
         }

@@ -20,6 +20,8 @@ use dev\winterframework\stereotype\Module;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\log\Wlf4p;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\data\redis\error\RedisError;
 
 #[Module]
 class RedisModule implements WinterModule {
@@ -29,6 +31,7 @@ class RedisModule implements WinterModule {
     const __DEFAULT = '__default__';
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(RedisError::class, ['REDIS']);
         if (!extension_loaded('redis')) {
             throw new ModuleException("RedisModule requires *redis* extension in PHP runtime");
         }

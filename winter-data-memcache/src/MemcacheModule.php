@@ -18,6 +18,8 @@ use dev\winterframework\stereotype\Module;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\log\Wlf4p;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\data\memcache\error\MemcacheError;
 
 #[Module]
 class MemcacheModule implements WinterModule {
@@ -25,6 +27,7 @@ class MemcacheModule implements WinterModule {
     use Wlf4p;
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(MemcacheError::class, ['MEMC']);
         ReflectionUtil::assertPhpAnyExtension(['memcached', 'memcache']);
     }
 

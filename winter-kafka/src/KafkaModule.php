@@ -13,6 +13,8 @@ use dev\winterframework\kafka\producer\ProducerConfiguration;
 use dev\winterframework\stereotype\Module;
 use dev\winterframework\util\log\Wlf4p;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\kafka\error\KafkaError;
 
 #[Module]
 class KafkaModule implements WinterModule {
@@ -22,6 +24,7 @@ class KafkaModule implements WinterModule {
     const __DEFAULT = '__default__';
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(KafkaError::class, ['KAFKA']);
         if (!extension_loaded('rdkafka')) {
             throw new ModuleException("KafkaModule requires *rdkafka* extension in PHP runtime");
         }

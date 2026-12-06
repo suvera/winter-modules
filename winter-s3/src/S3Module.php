@@ -13,12 +13,15 @@ use dev\winterframework\exception\ModuleException;
 use dev\winterframework\stereotype\Module;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\s3\error\S3Error;
 
 #[Module]
 class S3Module implements WinterModule {
     use ModuleTrait;
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(S3Error::class, ['S3']);
     }
 
     public function begin(ApplicationContext $ctx, ApplicationContextData $ctxData): void {

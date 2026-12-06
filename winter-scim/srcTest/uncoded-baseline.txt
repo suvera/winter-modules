@@ -1,0 +1,12 @@
+# Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
+filter/AttributePath.php 3
+filter/ComparisonValue.php 1
+filter/DqlFilterConverter.php 4
+filter/FilterMatcher.php 4
+filter/FilterParser.php 1
+protocol/ListQuery.php 3
+protocol/PatchApplier.php 8
+protocol/PatchRequest.php 8
+protocol/ResourceValidator.php 7
+schema/ResourceType.php 1
+server/ScimEndpoint.php 5

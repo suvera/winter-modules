@@ -13,12 +13,15 @@ use dev\winterframework\exception\ModuleException;
 use dev\winterframework\stereotype\Module;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\opensearch\error\OpenSearchError;
 
 #[Module]
 class OpenSearchModule implements WinterModule {
     use ModuleTrait;
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(OpenSearchError::class, ['OSRCH']);
     }
 
     public function begin(ApplicationContext $ctx, ApplicationContextData $ctxData): void {

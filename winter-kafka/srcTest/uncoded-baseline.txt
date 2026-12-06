@@ -1,0 +1,7 @@
+# Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
+KafkaModule.php 4
+KafkaServiceImpl.php 2
+KafkaUtil.php 2
+KafkaWorkerProcess.php 2
+consumer/ConsumerRebalanceCallbackDefault.php 1
+producer/ProducerConfiguration.php 1

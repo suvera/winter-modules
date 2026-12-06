@@ -12,6 +12,8 @@ composer require suvera/winter-modules
 # Check module specific documentation below to enable
 ```
 
+winter-modules 2.4 needs winter-boot 2.4 or newer: module exceptions carry winter-boot error codes (areas `REDIS`, `MEMC`, `KAFKA`, `S3`, `SQS`, `OSRCH`, `DTCE`, `SAML`, `SCIM`), and each module registers its codes at startup.
+
 ## Modules
 
 - [Apache Kafka](winter-kafka/)

@@ -14,6 +14,8 @@ use dev\winterframework\stereotype\Module;
 use dev\winterframework\type\TypeAssert;
 use dev\winterframework\util\log\Wlf4p;
 use dev\winterframework\util\ModuleTrait;
+use dev\winterframework\exception\code\ErrorCodeCatalog;
+use dev\winterframework\sqs\error\SqsError;
 
 #[Module]
 class SqsModule implements WinterModule {
@@ -23,6 +25,7 @@ class SqsModule implements WinterModule {
     const __DEFAULT = '__default__';
 
     public function init(ApplicationContext $ctx, ApplicationContextData $ctxData): void {
+        $ctx->beanByClass(ErrorCodeCatalog::class)->register(SqsError::class, ['SQS']);
         self::logDebug('SqsModule::init() called');
         $this->addBeanComponent($ctx, $ctxData, SqsServiceImpl::class);
         self::logDebug('SqsModule::init() completed');

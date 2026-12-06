@@ -1,0 +1,3 @@
+# Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
+S3Module.php 2
+SwooleHttpHandler.php 1

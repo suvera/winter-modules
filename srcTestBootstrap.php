@@ -11,6 +11,7 @@ declare(strict_types=1);
  * WINTER_BOOT_HOME at a winter-boot checkout with its own vendor/.
  * EXTRA_AUTOLOAD=<path/to/vendor/autoload.php> adds third-party SDKs.
  * TEST_FILTER=<substring> runs only the matching tests.
+ * WINTER_BOOT_SRC=<path/to/winter-boot/src> uses that framework source.
  */
 
 $root = __DIR__;
@@ -24,6 +25,13 @@ if (!is_file($autoload)) {
     exit(2);
 }
 $loader = require $autoload;
+
+// WINTER_BOOT_SRC=<winter-boot checkout>/src tests against that framework
+// source instead of the installed copy (e.g. an unreleased winter-boot).
+$wbSrc = getenv('WINTER_BOOT_SRC');
+if ($wbSrc && is_dir($wbSrc)) {
+    $loader->addPsr4('dev\\winterframework\\', $wbSrc, true);
+}
 
 $composer = json_decode(file_get_contents($root . '/composer.json'), true);
 foreach ($composer['autoload']['psr-4'] as $ns => $dir) {

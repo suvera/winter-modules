@@ -1,0 +1,5 @@
+# Error-code ratchet: may only shrink; empty before the module's 2.4 tag.
+SqsModule.php 1
+SqsServiceImpl.php 1
+SqsUtil.php 1
+SwooleHttpHandler.php 1
