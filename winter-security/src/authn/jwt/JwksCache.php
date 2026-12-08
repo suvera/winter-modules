@@ -15,7 +15,9 @@ use Throwable;
  * used while one background refresh runs; expired/empty → refreshed
  * synchronously, single-flight: one fetching coroutine per issuer, the
  * others wait on their own capacity-1 Channel (at most 1024). An unknown
- * kid forces at most one refetch per refetchMinIntervalSeconds. Nothing is
+ * kid forces at most one refetch per refetchMinIntervalSeconds, and after a
+ * failed fetch the next one waits as long (no fetch per request while the
+ * IdP is down; stale keys are served meanwhile when allowed). Nothing is
  * created in begin(): the master forks with an empty cache.
  */
 final class JwksCache {
@@ -36,6 +38,8 @@ final class JwksCache {
     private array $refreshing = [];
     /** @var array<int, int> */
     private array $lastWarnAt = [];
+    /** @var array<int, int> time of the last failed fetch */
+    private array $failedAt = [];
     /** @var array<int, string> resolved jwks_uri of discovery issuers */
     private array $jwksUris = [];
     /** @var array<int, int> */
@@ -60,6 +64,9 @@ final class JwksCache {
      * @throws SecurityUnavailableException no usable keys at all
      */
     public function key(int $i, string $kid): ?array {
+        if (str_contains($kid, JwkFilter::NO_KID)) {
+            return null;   // an internal slot of a kid-less key, never a real kid
+        }
         $keys = $this->keysFor($i);
         if (isset($keys->keys[$kid])) {
             return $keys->keys[$kid];
@@ -137,6 +144,9 @@ final class JwksCache {
      */
     private function refreshSingleFlight(int $i, bool $force): IssuerKeys {
         if (!($this->fetching[$i] ?? false)) {
+            if ($this->now() - ($this->failedAt[$i] ?? PHP_INT_MIN) < $this->issuers[$i]->refetchMinIntervalSeconds) {
+                return $this->usableOrFail($i);   // backing off after a failed fetch
+            }
             $this->fetching[$i] = true;
             try {
                 $this->refresh($i);
@@ -182,10 +192,12 @@ final class JwksCache {
             $doc = $this->fetcher->fetchJson($this->jwksUri($i), $s->maxBytes, $s->timeoutSeconds);
             $keys = JwkFilter::filter($doc, $s);
             $this->entries[$i] = new IssuerKeys($keys, $this->now(), random_int(0, intdiv($s->ttlSeconds, 10)));
+            unset($this->failedAt[$i]);
             self::logInfo('JWKS refreshed issuer=' . $s->issuer . ' keys=' . count($keys)
                 . ' ms=' . (int)round((microtime(true) - $start) * 1000));
         } catch (Throwable $e) {
             $now = $this->now();
+            $this->failedAt[$i] = $now;
             if ($now - ($this->lastWarnAt[$i] ?? PHP_INT_MIN) >= self::WARN_INTERVAL) {
                 $this->lastWarnAt[$i] = $now;
                 $status = $e instanceof JwksFetchException ? $e->status : 'invalid';

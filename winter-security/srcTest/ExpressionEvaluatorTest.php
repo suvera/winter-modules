@@ -32,6 +32,18 @@ class ExpressionEvaluatorTest extends TestCase {
         $this->assertFalse(self::allows("principal.name != 'bob'", null), 'anonymous fails != too');
     }
 
+    public function testNegatedPrincipalChecksDenyAnonymous(): void {
+        foreach (["not hasRole('suspended')", "not principal.tenant == 'blocked'", "not isAuthenticated()",
+                     "not (hasRole('a') and false)", "not hasPermission(#{d}, 'x')"] as $e) {
+            $this->assertFalse(self::allows($e, null, ['d' => 'd1']), $e);
+        }
+        // With a principal the negation works as written.
+        $this->assertTrue(self::allows("not hasRole('suspended')", self::p('alice', ['user'])));
+        $this->assertFalse(self::allows("not hasRole('suspended')", self::p('alice', ['suspended'])));
+        $this->assertTrue(self::allows("not principal.tenant == 'blocked'", self::p()));
+        $this->assertTrue(self::allows("isAnonymous() or not hasRole('x')", null), 'the isAnonymous() branch');
+    }
+
     public function testInListLiteral(): void {
         $this->assertTrue(self::allows("principal.tenant in ['t1', 't2']", self::p()));
         $this->assertFalse(self::allows("principal.tenant in ['t2']", self::p()));

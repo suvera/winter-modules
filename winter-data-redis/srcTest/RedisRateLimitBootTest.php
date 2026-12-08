@@ -18,7 +18,13 @@ if ($port <= 0) {
 }
 
 /** @return array{0: string, 1: ?array} raw output and the decoded RESULT */
-function bootRl(int $port, string $prefix, string $template, int $count): array {
+function bootRl(int $port, string $prefix, string $template, int $count, bool $perLimitStore = false): array {
+    // $perLimitStore: the default store stays local and only the boot-rl limit picks redis
+    // itself, and no redis.template is set and no phpredis.singles template exists.
+    $store = $perLimitStore ? "local\n            limits:\n                boot-rl:\n                    store: redis" : 'redis';
+    $templateLine = $perLimitStore ? '' : "\n                template: '$template'";
+    $redisYml = $perLimitStore ? "phpredis: {}\n" : "phpredis:\n    singles:\n        -   name: rlRedis\n"
+        . "            host: 127.0.0.1\n            port: $port\n";
     $dir = sys_get_temp_dir() . '/wb-rlapp-' . getmypid() . '-' . bin2hex(random_bytes(4));
     mkdir($dir, 0700);
     file_put_contents($dir . '/application.yml', <<<YML
@@ -31,17 +37,15 @@ winter:
         version: 1.0.0
     resilience:
         ratelimit:
-            store: redis
-            redis:
-                template: '$template'
+            store: $store
+            redis:{$templateLine}
                 prefix: '$prefix'
 modules:
     - module: 'dev\\winterframework\\data\\redis\\RedisModule'
       enabled: true
       configFile: redis-config.yml
 YML);
-    file_put_contents($dir . '/redis-config.yml', "phpredis:\n    singles:\n        -   name: rlRedis\n"
-        . "            host: 127.0.0.1\n            port: $port\n");
+    file_put_contents($dir . '/redis-config.yml', $redisYml);
     file_put_contents($dir . '/logger.yml', "loggers:\n    rl:\n        handlers: [ nul ]\nhandlers:\n    nul:\n"
         . "        class: Monolog\\Handler\\NullHandler\n");
     try {
@@ -80,6 +84,11 @@ T::test('a wrong redis.template stops startup', function () use ($port) {
     [$out] = bootRl($port, 'test:rlboot:x:', 'noSuchTemplate', 1);
     T::true(str_contains($out, 'BOOTFAIL') && str_contains($out, 'WINTER-REDIS-0008')
         && str_contains($out, "'noSuchTemplate'"), substr($out, -1500));
+});
+
+T::test('a limit choosing store redis itself without a template stops startup', function () use ($port) {
+    [$out] = bootRl($port, 'test:rlboot:y:', '', 1, true);
+    T::true(str_contains($out, 'BOOTFAIL') && str_contains($out, 'WINTER-REDIS-0008'), substr($out, -1500));
 });
 
 T::done();

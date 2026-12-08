@@ -15,7 +15,10 @@ final class JwkFilter {
 
     public const MIN_RSA_BITS = 2048;
 
-    /** @return array<string, array> kid => jwk */
+    /** Prefix of the internal slot of a key without a kid; a token kid with a NUL never names one. */
+    public const NO_KID = "\0";
+
+    /** @return array<string, array> kid => jwk; keys without a kid under NO_KID . n */
     public static function filter(array $doc, IssuerSettings $s): array {
         $keys = $doc['keys'] ?? null;
         if (!is_array($keys) || !array_is_list($keys)) {
@@ -23,6 +26,7 @@ final class JwkFilter {
         }
         $out = [];
         $dropped = 0;
+        $noKid = 0;
         foreach ($keys as $jwk) {
             if (!is_array($jwk)) {
                 continue;
@@ -33,7 +37,12 @@ final class JwkFilter {
                 self::logWarning('JWK skipped issuer=' . $s->issuer . ' kid=' . self::safeKid($kid) . ' reason=' . $reason);
                 continue;
             }
-            if (isset($out[$kid])) {
+            if ($kid === '') {
+                // Several kid-less keys (RSA and EC, or old and new during rotation) are all kept:
+                // a token without a kid picks the one key that fits its alg.
+                $kid = self::NO_KID . $noKid++;
+            } elseif (isset($out[$kid])) {
+                self::logWarning('JWK skipped issuer=' . $s->issuer . ' kid=' . self::safeKid($kid) . ' reason=duplicate_kid');
                 continue;
             }
             if (count($out) >= $s->maxKeys) {

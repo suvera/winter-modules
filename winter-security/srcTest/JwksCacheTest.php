@@ -109,6 +109,24 @@ class JwksCacheTest extends TestCase {
         $c->keysFor(0);
     }
 
+    public function testFailedFetchIsNotRetriedBeforeRefetchMinInterval(): void {
+        // An IdP that fails fast must not be fetched once per request during an outage.
+        $this->fetcher->fail = true;
+        $c = $this->cache(['refetchMinIntervalSeconds' => 30]);
+        for ($n = 0; $n < 5; $n++) {
+            try {
+                $c->keysFor(0);
+                $this->fail('keys served without a fetch');
+            } catch (SecurityUnavailableException) {
+            }
+        }
+        $this->assertSame(1, $this->fetcher->calls, 'one fetch, then 503 until the interval passes');
+        $this->clock->advanceMs(30_000);
+        $this->fetcher->fail = false;
+        $this->assertNotEmpty($c->keysFor(0)->keys, 'retried after the interval');
+        $this->assertSame(2, $this->fetcher->calls);
+    }
+
     public function testNoKeysYields503(): void {
         $this->fetcher->docs[Issuers::JWKS] = ['keys' => [['kty' => 'oct', 'k' => 'c2VjcmV0', 'kid' => 'h']]];
         $this->expectException(SecurityUnavailableException::class);

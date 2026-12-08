@@ -190,6 +190,19 @@ class JwtVerifierTest extends TestCase {
         $this->assertSame('alice', $this->verifier()->verify($this->rs([], null))->principal->getName());
     }
 
+    public function testSeveralKeysWithoutKidAreAllKept(): void {
+        // An IdP publishing kid-less RSA and EC keys: each token picks its one fitting key.
+        $rsa = KeyFactory::rsa()['jwk'];
+        $ec = KeyFactory::ec()['jwk'];
+        unset($rsa['kid'], $ec['kid']);
+        $this->fetcher = new FakeFetcher([Issuers::JWKS => ['keys' => [$rsa, $ec]]]);
+        $this->assertSame('alice', $this->verifier()->verify($this->rs([], null))->principal->getName());
+        $es = KeyFactory::token(Issuers::claims(), KeyFactory::ec()['private'], 'ES256', null);
+        $this->assertSame('alice', $this->verifier()->verify($es)->principal->getName());
+        // The internal slot of a kid-less key is not a kid a token can name.
+        $this->rejects($this->rs([], "\0" . '0'));
+    }
+
     public function testSharedSecretIssuer(): void {
         $secret = str_repeat('k', 32);
         $s = new IssuerSettings(0, 'internal-batch', ['orders-api'], ['HS256'], ['sub', 'exp'], 'sub', '', 'scope', '',

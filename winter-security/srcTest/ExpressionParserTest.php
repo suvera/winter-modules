@@ -92,6 +92,20 @@ class ExpressionParserTest extends TestCase {
         $this->assertSame(Verdict::AUTHENTICATED, Parser::parse("hasPermission(#{d}, 'x')")->staticVerdict());
     }
 
+    public function testNegatedPrincipalChecksNeedAPrincipal(): void {
+        // Design 06 section 6.2: a branch using a role/scope/authority function, isAuthenticated(),
+        // principal.* or hasPermission is never anonymous-satisfiable, negated or not.
+        foreach (["not hasRole('suspended')", "not principal.tenant == 'blocked'", "not hasScope('x')",
+                     "not hasAuthority('x')", "not isAuthenticated()", "not hasPermission(#{d}, 'x')",
+                     "not (hasRole('a') and false)", "not (hasRole('a') or false)",
+                     "#{o.isPublic()} == true and not hasRole('x')"] as $src) {
+            $this->assertSame(Verdict::AUTHENTICATED, Parser::parse($src)->staticVerdict(), $src);
+        }
+        $this->assertSame(Verdict::ANONYMOUS_OK, Parser::parse("isAnonymous() or not hasRole('x')")->staticVerdict(),
+            'another branch may still let an anonymous caller in');
+        $this->assertSame(Verdict::ANONYMOUS_OK, Parser::parse("not denyAll()")->staticVerdict());
+    }
+
     public function testDepthAndLengthCapped(): void {
         $this->syntaxError(str_repeat('(', 40) . 'permitAll()' . str_repeat(')', 40));
         $this->syntaxError(str_repeat('not ', 40) . 'permitAll()');

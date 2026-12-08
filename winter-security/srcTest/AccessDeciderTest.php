@@ -71,6 +71,12 @@ class AccessDeciderTest extends TestCase {
         $this->assertSame(Decision::PERMIT, self::decide(self::user(), 'adminExpr', self::view([]), '/p'), 'AOP decides the rest');
     }
 
+    public function testNegatedRoleCheckStillRequiresAuth(): void {
+        // "any logged-in user who is not suspended": an anonymous caller gets 401, not the handler.
+        $this->assertSame(Decision::UNAUTHENTICATED, self::decide(SecurityContext::anonymous(), 'notSuspended', self::view([]), '/p'));
+        $this->assertSame(Decision::PERMIT, self::decide(self::user(), 'notSuspended', self::view([]), '/p'));
+    }
+
     public function testDenyAllRuleBeatsPermitAll(): void {
         $v = self::view([['pattern' => '^/internal', 'access' => 'denyAll']]);
         $this->assertSame(Decision::UNAUTHENTICATED, self::decide(SecurityContext::anonymous(), 'open', $v, '/internal'));
@@ -140,6 +146,10 @@ class DeciderController {
 
     #[PreAuthorize("isAnonymous() or hasRole('admin')")]
     public function anonOrAdmin(): void {
+    }
+
+    #[PreAuthorize("not hasRole('suspended')")]
+    public function notSuspended(): void {
     }
 
     #[PreAuthorize("hasRole('admin')")]

@@ -13,8 +13,14 @@ use Throwable;
 /**
  * Evaluates a parsed expression. Strict comparison of scalars only; a type
  * error, a failing argument reference or a missing PermissionEvaluator
- * evaluates to deny (fail closed). Principal references compare false for
- * an anonymous caller, so an owner check never matches a null owner.
+ * evaluates to deny (fail closed).
+ *
+ * For an anonymous caller every principal-dependent check (isAuthenticated(),
+ * a role, scope or authority function, principal.*, hasPermission) is
+ * NEEDS_PRINCIPAL instead of false: it is never true, `not` keeps it, `and`
+ * with it is never true, and only `or` with a true branch lets the caller in.
+ * So "not hasRole('suspended')" requires a login (design 06 section 6.2), and
+ * an owner check never matches a null owner.
  */
 final class Evaluator {
     use Wlf4p;
@@ -23,6 +29,8 @@ final class Evaluator {
     private const UNKNOWN = "\0unknown";
     /** A principal reference of an anonymous caller. */
     private const ABSENT = "\0absent";
+    /** Truth of a principal-dependent check for an anonymous caller: never true, not even negated. */
+    private const NEEDS_PRINCIPAL = "\0needsPrincipal";
 
     private function __construct(
         private readonly ?Principal $principal,
@@ -53,14 +61,15 @@ final class Evaluator {
     /** Can the expression be true for an anonymous caller (argument values unknown)? */
     public static function anonymousPossible(Expression $expr): bool {
         try {
-            return (new self(null, [], null, true))->truth($expr->root) !== false;
+            $t = (new self(null, [], null, true))->truth($expr->root);
+            return $t === true || $t === null;
         } catch (Throwable) {
             return false;
         }
     }
 
-    /** @return bool|null null = unknown (static mode only) */
-    private function truth(Node $n): ?bool {
+    /** @return bool|string|null null = unknown (static mode only), NEEDS_PRINCIPAL (anonymous caller only) */
+    private function truth(Node $n): bool|string|null {
         switch ($n->kind) {
             case Node::OR:
                 $l = $this->truth($n->children[0]);
@@ -68,17 +77,31 @@ final class Evaluator {
                     return true;
                 }
                 $r = $this->truth($n->children[1]);
-                return $r === true ? true : (($l === null || $r === null) ? null : false);
+                if ($r === true) {
+                    return true;
+                }
+                if ($l === null || $r === null) {
+                    return null;
+                }
+                return ($l === self::NEEDS_PRINCIPAL || $r === self::NEEDS_PRINCIPAL) ? self::NEEDS_PRINCIPAL : false;
             case Node::AND:
                 $l = $this->truth($n->children[0]);
-                if ($l === false) {
+                if ($l === false && $this->principal !== null) {
                     return false;
                 }
+                // Anonymous: both sides are evaluated (no principal, so no PermissionEvaluator
+                // call), and a principal-dependent side keeps the result from flipping under not.
                 $r = $this->truth($n->children[1]);
-                return $r === false ? false : (($l === null || $r === null) ? null : true);
+                if ($l === self::NEEDS_PRINCIPAL || $r === self::NEEDS_PRINCIPAL) {
+                    return self::NEEDS_PRINCIPAL;
+                }
+                if ($l === false || $r === false) {
+                    return false;
+                }
+                return ($l === null || $r === null) ? null : true;
             case Node::NOT:
                 $v = $this->truth($n->children[0]);
-                return $v === null ? null : !$v;
+                return ($v === null || $v === self::NEEDS_PRINCIPAL) ? $v : !$v;
             case Node::CMP:
                 return $this->compare((string)$n->value, $this->value($n->children[0]), $this->value($n->children[1]));
             case Node::CALL:
@@ -87,6 +110,9 @@ final class Evaluator {
                 $v = $this->value($n);
                 if ($v === self::UNKNOWN) {
                     return null;
+                }
+                if ($v === self::NEEDS_PRINCIPAL) {
+                    return $v;
                 }
                 if (!is_bool($v)) {
                     throw self::evalError('not a boolean');
@@ -135,9 +161,10 @@ final class Evaluator {
         return new WinterUnexpectedValueException($why)->withWinterErrorCode(SecError::EXPRESSION_EVALUATION);
     }
 
-    private function compare(string $op, mixed $l, mixed $r): ?bool {
-        if ($l === self::ABSENT || $r === self::ABSENT) {
-            return false;
+    private function compare(string $op, mixed $l, mixed $r): bool|string|null {
+        if ($l === self::ABSENT || $r === self::ABSENT
+            || $l === self::NEEDS_PRINCIPAL || $r === self::NEEDS_PRINCIPAL) {
+            return self::NEEDS_PRINCIPAL;
         }
         if ($l === self::UNKNOWN || $r === self::UNKNOWN) {
             return null;
@@ -163,7 +190,7 @@ final class Evaluator {
         return $v === null || is_scalar($v);
     }
 
-    private function call(Node $n): ?bool {
+    private function call(Node $n): bool|string|null {
         $p = $this->principal;
         $lits = array_map(fn(Node $a) => $a->value, $n->children);
         switch ($n->value) {
@@ -171,25 +198,28 @@ final class Evaluator {
                 return true;
             case 'denyAll':
                 return false;
-            case 'isAuthenticated':
-                return $p !== null;
             case 'isAnonymous':
                 return $p === null;
+        }
+        if ($p === null) {
+            // Every other function depends on the principal (an unknown name fails closed too).
+            return self::NEEDS_PRINCIPAL;
+        }
+        switch ($n->value) {
+            case 'isAuthenticated':
+                return true;
             case 'hasRole':
             case 'hasAnyRole':
-                return $p !== null && self::any($lits, fn($v) => $p->hasRole($v));
+                return self::any($lits, fn($v) => $p->hasRole($v));
             case 'hasAllRoles':
-                return $p !== null && self::every($lits, fn($v) => $p->hasRole($v));
+                return self::every($lits, fn($v) => $p->hasRole($v));
             case 'hasScope':
             case 'hasAnyScope':
-                return $p !== null && self::any($lits, fn($v) => $p->hasScope($v));
+                return self::any($lits, fn($v) => $p->hasScope($v));
             case 'hasAuthority':
             case 'hasAnyAuthority':
-                return $p !== null && self::any($lits, fn($v) => $p->hasAuthority($v));
+                return self::any($lits, fn($v) => $p->hasAuthority($v));
             case 'hasPermission':
-                if ($p === null) {
-                    return false;
-                }
                 $target = $this->value($n->children[0]);
                 if ($target === self::UNKNOWN) {
                     return null;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace dev\winterframework\data\redis;
 
 use dev\winterframework\data\redis\resilience\RedisRateLimitStore;
+use dev\winterframework\resilience\ratelimit\RateLimiterRegistry;
 use dev\winterframework\resilience\ratelimit\RateLimitStore;
 use dev\winterframework\core\app\WinterModule;
 use dev\winterframework\core\context\ApplicationContext;
@@ -99,9 +100,21 @@ class RedisModule implements WinterModule {
     }
 
     protected function usesRedisRateLimits(ApplicationContext $ctx): bool {
-        return $ctx->hasBeanByName(RedisRateLimitStore::BEAN)
-            && ($ctx->getPropertyStr('winter.resilience.ratelimit.store', '') === 'redis'
-                || $ctx->getPropertyStr('winter.resilience.ratelimit.redis.template', '') !== '');
+        if (!$ctx->hasBeanByName(RedisRateLimitStore::BEAN)) {
+            return false;
+        }
+        if ($ctx->getPropertyStr('winter.resilience.ratelimit.store', '') === 'redis'
+            || $ctx->getPropertyStr('winter.resilience.ratelimit.redis.template', '') !== '') {
+            return true;
+        }
+        // A limit may pick store redis itself (#[RateLimited(store: 'redis')] or limits.<name>.store);
+        // winter-boot built the limiters before the modules begin().
+        foreach (RateLimiterRegistry::of($ctx)?->all() ?? [] as $limiter) {
+            if ($limiter->getStoreName() === 'redis') {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected function hasQueueConsumers(array $config): bool {
