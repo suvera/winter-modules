@@ -9,16 +9,21 @@ use DateTimeZone;
 use dev\winterframework\saml\IdentityProviderSettings;
 use dev\winterframework\saml\SamlException;
 use dev\winterframework\saml\SamlIdentity;
+use dev\winterframework\saml\SamlLibraryContainer;
 use dev\winterframework\saml\SamlReplayStore;
 use dev\winterframework\saml\SamlServiceProvider;
 use dev\winterframework\saml\ServiceProviderSettings;
+use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
+use SimpleSAML\SAML2\Binding\HTTPRedirect;
+use SimpleSAML\SAML2\Compat\ContainerSingleton;
 use SimpleSAML\SAML2\Constants as C;
 use SimpleSAML\SAML2\Type\SAMLAnyURIValue;
 use SimpleSAML\SAML2\Type\SAMLDateTimeValue;
 use SimpleSAML\SAML2\Type\SAMLStringValue;
 use SimpleSAML\SAML2\XML\saml\Assertion;
 use SimpleSAML\SAML2\XML\saml\Issuer;
+use SimpleSAML\SAML2\XML\samlp\AuthnRequest;
 use SimpleSAML\SAML2\XML\samlp\Response;
 use SimpleSAML\SAML2\XML\samlp\Status;
 use SimpleSAML\SAML2\XML\samlp\StatusCode;
@@ -66,6 +71,37 @@ class SamlServiceProviderTest extends TestCase {
         $this->assertStringContainsString('AssertionConsumerServiceURL="' . self::ACS . '"', $xml);
         $this->assertStringContainsString('>' . self::SP . '</saml:Issuer>', $xml);
         $this->assertStringNotContainsString('ForceAuthn', $xml);
+    }
+
+    public function test_a_redirect_binding_message_within_the_inflate_limit_is_read(): void {
+        $redirect = $this->provider->startLogin($this->sp, $this->idp);
+
+        $message = new HTTPRedirect()->receive(new ServerRequest('GET', $redirect->url));
+
+        $this->assertInstanceOf(AuthnRequest::class, $message);
+        $this->assertSame($redirect->requestId, $message->getID()->getValue());
+    }
+
+    public function test_a_redirect_binding_decompression_bomb_is_refused(): void {
+        $this->assertSame(SamlLibraryContainer::INFLATE_SIZE_LIMIT, ContainerSingleton::getInstance()->getInflateSizeLimit());
+        $bomb = '<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">'
+            . str_repeat(' ', 4 * SamlLibraryContainer::INFLATE_SIZE_LIMIT) . '</samlp:AuthnRequest>';
+        $url = self::SSO . '?SAMLRequest=' . urlencode(base64_encode((string)gzdeflate($bomb)));
+
+        $warnings = [];
+        set_error_handler(static function (int $no, string $msg) use (&$warnings): bool {
+            $warnings[] = $msg;
+            return true;
+        }, E_WARNING);
+        try {
+            new HTTPRedirect()->receive(new ServerRequest('GET', $url));
+            $this->fail('An over-limit message must not be inflated');
+        } catch (\Exception $e) {
+            $this->assertSame('Error while inflating SAML message.', $e->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertNotEmpty($warnings, 'gzinflate() stops at the limit');
     }
 
     public function test_start_login_can_force_a_fresh_sign_in(): void {

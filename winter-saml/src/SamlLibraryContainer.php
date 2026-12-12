@@ -21,6 +21,15 @@ use dev\winterframework\saml\error\SamlError;
  * process-wide and holds no per-request state, so it is safe under Swoole.
  */
 final class SamlLibraryContainer extends AbstractContainer {
+    /**
+     * Most bytes a deflated SAML message may inflate to. Messages that come
+     * over the HTTP-Redirect binding must fit in a URL (a few KB deflated),
+     * so this leaves room for any real message while refusing a
+     * decompression bomb. PHP enforces it in zlib buffer-sized steps, so a
+     * message a little over the limit may still pass; a bomb never does.
+     */
+    public const int INFLATE_SIZE_LIMIT = 256 * 1024;
+
     private static bool $installed = false;
 
     private ClockInterface $clock;
@@ -82,5 +91,9 @@ final class SamlLibraryContainer extends AbstractContainer {
 
     public function getClock(): ClockInterface {
         return $this->clock;
+    }
+
+    public function getInflateSizeLimit(): int {
+        return self::INFLATE_SIZE_LIMIT;
     }
 }
